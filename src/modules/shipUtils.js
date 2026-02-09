@@ -1,47 +1,135 @@
-//constants plus the pure helper functions 
+//constants plus the pure functions (putting slides to prac. need to understand them better)
 
 export const gridSize = 12;
 
 export const rowLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
+
+
+export const columnLetters= rowLetters; 
+
+export const rowNumbers = [];
+
+for (let i = 0; i < gridSize; i++) {
+  const number = i + 1;
+  rowNumbers.push(number);
+}
+
 export const shipTypes = {
-    carrier: { length: 5, name: 'Carrier'},
-    battleship: { length: 4, name: 'Battleship'},
-    cruiser: { length: 3, name: 'Cruiser'},
-    submarine: { length: 3, name: 'Submarine'},
-    destroyer: { length: 2, name: 'Destroyer'}
+  carrier:    { length: 5, name: 'Carrier'    },
+  battleship: { length: 4, name: 'Battleship' },
+  cruiser:    { length: 3, name: 'Cruiser'    },
+  submarine:  { length: 3, name: 'Submarine'  },
+  destroyer:  { length: 2, name: 'Destroyer'  }
 };
 
-export function isShipAlreadyPlaced(shipTypes, playerShips) {
-    var currentShipIndex;
-    for (let currentShipIndex = 0; currentShipIndex < playerShips.length; currentShipIndex++) {
-        var ship= playerShips[currentShipIndex];
 
-       if (shipTypes[ship.type]) {
-           return true;             
-       }
-        
+export function isShipAlreadyPlaced(shipType, playerShips) {
+  for (let i = 0; i < playerShips.length; i++) {
+    if (playerShips[i].type === shipType) {
+      return true;
     }
-    return false;
-} 
+  }
+  return false;
 
-// arrow function version 
-// return playerships.some(ship => ship.type === shipType);
+  // Arrow function version
+  // return playerShips.some(ship => ship.type === shipType);
+}
 
-function canPlaceShip(startRow, startCol, shipType, isHorizontal) {
-  var length = shipType[shipType].length;
+/**
+ * Checks if it's possible to place a ship at this position without going out of bounds or overlapping.
+ * Pure version — no DOM access.
+ * @param {number} startRow
+ * @param {number} startCol
+ * @param {string} shipType
+ * @param {boolean} isHorizontal
+ * @param {Array} playerShips - current placed ships to check for overlap
+ * @returns {boolean}
+ */
+export function canPlaceShip(startRow, startCol, shipType, isHorizontal, playerShips) {
+  const length = shipTypes[shipType].length;
 
+  // Out of bounds check
   if (isHorizontal && startCol + length > gridSize) return false;
   if (!isHorizontal && startRow + length > gridSize) return false;
 
-  var i;
-  for (i = 0; i < length; i++) {
-    var r = isHorizontal ? startRow : startRow + i;
-    var c = isHorizontal ? startCol + i : startCol;
+  // Overlap check
+  for (let i = 0; i < length; i++) {
+    const row = isHorizontal ? startRow : startRow + i;
+    const col = isHorizontal ? startCol + i : startCol;
 
-    var selector = '#playerGrid .tile[data-row="' + r + '"][data-column="' + c + '"]';
-    var tile = document.querySelector(selector);
-    if (tile && tile.classList.length > 1) return false;
+    // Check against every existing ship
+    for (const ship of playerShips) {
+      for (const pos of ship.positions) {
+        if (pos.row === row && pos.column === col) {
+          return false;
+        }
+      }
+    }
   }
 
   return true;
+}
+
+
+export function createShip(startRow, startCol, shipType, isHorizontal) {
+  const length = shipTypes[shipType].length;
+  const positions = [];
+
+  for (let i = 0; i < length; i++) {
+    const row = isHorizontal ? startRow : startRow + i;
+    const col = isHorizontal ? startCol + i : startCol;
+    positions.push({ row, column: col });
+  }
+
+  return {
+    type: shipType,
+    positions
+  };
+}
+
+
+export function generateRandomEnemyShips() {
+  const enemyShips = [];
+
+  Object.keys(shipTypes).forEach(type => {
+    const length = shipTypes[type].length;
+    let placed = false;
+
+    while (!placed) {
+      const isHorizontal = Math.random() > 0.5;
+      const startRow = Math.floor(Math.random() * gridSize);
+      const startCol = Math.floor(Math.random() * gridSize);
+
+      let valid = true;
+      const positions = [];
+
+      for (let i = 0; i < length; i++) {
+        const row = isHorizontal ? startRow : startRow + i;
+        const col = isHorizontal ? startCol + i : startCol;
+
+        if (row >= gridSize || col >= gridSize) {
+          valid = false;
+          break;
+        }
+
+        const overlap = enemyShips.some(ship =>
+          ship.positions.some(pos => pos.row === row && pos.column === col)
+        );
+
+        if (overlap) {
+          valid = false;
+          break;
+        }
+
+        positions.push({ row, column: col });
+      }
+
+      if (valid) {
+        enemyShips.push({ type, positions });
+        placed = true;
+      }
+    }
+  });
+
+  return enemyShips;
 }

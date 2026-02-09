@@ -1,0 +1,33 @@
+
+
+// Colors
+$primary: #ff66b3;
+$primary-dark: #ff4da6;
+$primary-light: #ffb3d9;
+$accent: #ff99cc;
+$bg-light: #ffe4f0;
+$card-bg: white;
+$text-dark: #333;
+$text-muted: #666;
+$text-label: #444;
+$tile-base: #ffcceb;
+$tile-hover: #ffccdd;
+$ship: $primary;
+$hit: #ff1a75;
+$miss-bg: white;
+$border: #ffb3d9;
+
+// Sizes & spacing
+$tile-size: 34px;
+$grid-gap: 2px;
+$board-padding: 5px;
+$board-border-width: 4px;
+$border-radius: 8px;
+$shadow-sm: 0 2px 10px rgba(0,0,0,0.1);
+$transition-fast: background-color 0.15s;
+$transition-normal: background-color 0.2s;
+
+// Breakpoints
+$breakpoint-sm: 640px;
+$breakpoint-md: 768px;
+$breakpoint-lg: 1024px;

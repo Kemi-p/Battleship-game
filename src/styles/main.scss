@@ -1,0 +1,204 @@
+// src/styles/main.scss
+
+@import 'variables';
+@import 'mixins';
+
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: $bg-light;
+  color: $text-dark;
+}
+
+.navbar {
+  background-color: $primary-light;
+  padding: 15px;
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+}
+
+.nav-link {
+  color: white;
+  text-decoration: none;
+  font-size: 18px;
+  font-weight: bold;
+  padding: 10px 20px;
+  border-radius: 5px;
+
+  &:hover,
+  &.active {
+    background-color: $accent;
+  }
+}
+
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+  text-align: center;
+}
+
+h1 {
+  color: $primary;
+  margin-bottom: 30px;
+}
+
+.deployment-section {
+  @include card;
+  margin-bottom: 30px;
+}
+
+h3 {
+  color: $primary;
+  margin-bottom: 20px;
+}
+
+.controls-container {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.control-group label {
+  font-size: 14px;
+  color: $text-muted;
+  margin-bottom: 6px;
+  font-weight: bold;
+}
+
+select {
+  padding: 10px 15px;
+  border: 2px solid $primary-light;
+  border-radius: 5px;
+  font-size: 14px;
+  background: white;
+
+  &:focus {
+    outline: none;
+    border-color: $primary;
+  }
+}
+
+.action-btn {
+  @include button($primary, $primary-dark);
+}
+
+.action-btn.secondary {
+  @include button($primary-light, $accent);
+}
+
+.boards-container {
+  display: flex;
+  justify-content: center;
+  gap: 50px;
+  flex-wrap: wrap;
+}
+
+.board-wrapper h2 {
+  color: $primary;
+  margin-bottom: 12px;
+}
+
+.labels-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.top-numbers {
+  display: flex;
+  margin-left: $tile-size;
+  margin-bottom: 4px;
+}
+
+.top-numbers span {
+  width: $tile-size;
+  @include label-text;
+}
+
+.grid-with-side-labels {
+  display: flex;
+}
+
+.side-letters span {
+  height: $tile-size;
+  width: $tile-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  @include label-text;
+}
+
+.board {
+  width: ($tile-size + $grid-gap) * 12 + ($board-border-width * 2) + ($board-padding * 2);
+  background-color: mix($tile-base, white, 80%);
+  border: $board-border-width solid $border;
+  border-radius: $border-radius;
+  padding: $board-padding;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: $grid-gap;
+}
+
+.tile {
+  @include tile-base;
+}
+
+.tile.carrier,
+.tile.battleship,
+.tile.cruiser,
+.tile.submarine,
+.tile.destroyer {
+  background-color: $ship;
+}
+
+.tile.hit {
+  background-color: $hit;
+
+  &::after {
+    content: "X";
+    color: white;
+    font-weight: bold;
+    font-size: 20px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+.tile.miss {
+  background-color: $miss-bg;
+
+  &::after {
+    content: "•";  // changed back to bullet (you had "*" earlier)
+    color: $primary-light;
+    font-size: 24px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+#statusMessage,
+#gameMessage {
+  min-height: 24px;
+  font-weight: bold;
+  margin-top: 12px;
+}

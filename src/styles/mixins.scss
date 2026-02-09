@@ -1,0 +1,47 @@
+
+
+@mixin button($bg-color, $hover-color) {
+  padding: 12px 22px;
+  background-color: $bg-color;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color $transition-normal;
+
+  &:hover {
+    background-color: $hover-color;
+  }
+
+  &:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba($bg-color, 0.3);
+  }
+}
+
+@mixin tile-base {
+  background-color: $tile-base;
+  border: 1px solid $border;
+  aspect-ratio: 1;
+  position: relative;
+  cursor: pointer;
+  transition: $transition-fast;
+
+  &:hover {
+    background-color: $tile-hover;
+  }
+}
+
+@mixin card {
+  background-color: $card-bg;
+  padding: 25px;
+  border-radius: $border-radius;
+  box-shadow: $shadow-sm;
+}
+
+@mixin label-text {
+  font-weight: bold;
+  color: $text-label;
+  text-align: center;
+}
