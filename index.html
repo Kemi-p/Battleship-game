@@ -1,13 +1,80 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>battleshipproject2-0</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>battleshipproject2-0</title>
+</head>
+
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-link active">Game</a>
+    <a href="history.html" class="nav-link">Match history</a>
+  </nav>
+
+  <main class="container">
+    <h1>Battleship Game</h1>
+
+    <div class="deployment-section">
+      <h3>Deploy your ships</h3>
+      <div class="controls-container">
+        <div class="control-group">
+          <label for="shipSelect">Select Ship</label>
+          <select id="shipSelect">
+            <option value="carrier">Carrier (5 tiles)</option>
+            <option value="battleship">Battleship (4 tiles)</option>
+            <option value="cruiser">Cruiser (3 tiles)</option>
+            <option value="submarine">Submarine (3 tiles)</option>
+            <option value="destroyer">Destroyer (2 tiles)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="orientationSelect">Orientation</label>
+          <select id="orientationSelect">
+            <option value="horizontal">Horizontal</option>
+            <option value="vertical">Vertical</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="controls-container">
+        <button id="placeButton" class="action-btn">Place ship</button>
+        <button id="resetButton" class="action-btn secondary">Reset all ships</button>
+      </div>
+
+      <p id="statusMessage">Select a ship and orientation, then click on your board to place it.</p>
+    </div>
+
+    <div class="boards-container">
+      <div class="board-wrapper">
+        <h2>Your Ships</h2>
+        <div class="labels-container">
+          <div class="top-numbers"></div>
+          <div class="grid-with-side-labels">
+            <div class="side-letters"></div>
+            <div id="playerGrid" class="board"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="board-wrapper">
+        <h2>Enemy Board</h2>
+        <div class="labels-container">
+          <div class="top-numbers"></div>
+          <div class="grid-with-side-labels">
+            <div class="side-letters"></div>
+            <div id="enemyGrid" class="board"></div>
+          </div>
+        </div>
+        <button id="fireRandomBtn" class="action-btn">Fire Randomly</button>
+        <div id="gameMessage"></div>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+
 </html>
