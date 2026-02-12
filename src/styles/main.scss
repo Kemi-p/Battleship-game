@@ -1,5 +1,4 @@
-// src/styles/main.scss
-
+@use 'sass:color';
 @import 'variables';
 @import 'mixins';
 
@@ -118,6 +117,15 @@ select {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  background-color: mix($tile-base, white, 70%);
+  border: $board-border-width solid $border;
+  border-radius: $border-radius;
+  padding: $board-padding;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+  position: relative;
+  z-index: 1;
+  width: fit-content;                    
+  margin: 0 auto;
 }
 
 .top-numbers {
@@ -147,7 +155,8 @@ select {
 .board {
   width: 100%;                      // full width on small screens - quick fix for mobile layout
   max-width: ($tile-size + $grid-gap) * 12 + ($board-border-width * 2) + ($board-padding * 2);
-  background-color: mix($tile-base, white, 80%);
+  min-width: 320px;
+  background-color: mix($tile-base, white, 70%);
   border: $board-border-width solid $border;
   border-radius: $border-radius;
   padding: $board-padding;
@@ -155,8 +164,16 @@ select {
   grid-template-columns: repeat(12, 1fr);
   gap: $grid-gap;
   margin: 0 auto;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+  box-sizing: border-box;
+  position: relative; z-index: 1;
 }
 
+.board .tile {
+  box-sizing: border-box;           // reinforce
+  width: 100%;
+  height: 100%;
+}
 
 .tile {
   @include tile-base;
