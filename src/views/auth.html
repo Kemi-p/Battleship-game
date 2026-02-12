@@ -1,0 +1,25 @@
+<div id="auth-modal" class="modal active">
+  <div class="modal-content card">
+    <h2>Welcome to Battleship</h2>
+    <p id="auth-status">Login or register to play</p>
+
+    <div class="control-group">
+      <label for="auth-username">Username</label>
+      <input id="auth-username" placeholder="e.g. cassandra1" autocomplete="username" />
+    </div>
+
+    <div class="control-group">
+      <label for="auth-password">Password</label>
+      <input id="auth-password" type="password" placeholder="••••••" autocomplete="current-password" />
+    </div>
+
+    <div class="controls-container">
+      <button id="auth-register-btn" class="action-btn">Register</button>
+      <button id="auth-login-btn" class="action-btn secondary">Login</button>
+    </div>
+
+    <button id="skip-auth" class="action-btn secondary small" style="margin-top:1rem;">
+      Play offline (single-player)
+    </button>
+  </div>
+</div>

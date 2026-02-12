@@ -15,6 +15,53 @@ import {
 import { createGrid, addBoardLabels } from './modules/boardUI.js';
 
 import { connect, authenticate, listPlayers, disconnect } from './services/services.js';
+// Helper to load view HTML
+async function loadView(viewName) {
+  const response = await fetch(`/src/views/${viewName}.html`);
+  const html = await response.text();
+  document.getElementById('app').innerHTML = html;
+
+  // Re-attach event listeners after inserting HTML
+  attachViewListeners(viewName);
+}
+
+// Call this after inserting HTML
+function attachViewListeners(view) {
+  if (view === 'auth') {
+    document.getElementById('auth-login-btn')?.addEventListener('click', handleLogin);
+    document.getElementById('auth-register-btn')?.addEventListener('click', handleRegister);
+    document.getElementById('skip-auth')?.addEventListener('click', () => {
+      // Go straight to single-player mode
+      loadView('game');
+      initializeSinglePlayerGame();
+    });
+  }
+
+  if (view === 'lobby') {
+    document.getElementById('refresh-players-btn')?.addEventListener('click', listPlayers);
+    document.getElementById('logout-btn')?.addEventListener('click', () => {
+      disconnect();
+      loadView('auth');
+    });
+    // Attach accept/decline listeners, etc.
+  }
+}
+
+// Example handlers
+function handleLogin() {
+  const user = document.getElementById('auth-username')?.value.trim();
+  const pass = document.getElementById('auth-password')?.value;
+  if (user && pass) authenticate(user, pass, false);
+}
+
+function handleRegister() {
+  const user = document.getElementById('auth-username')?.value.trim();
+  const pass = document.getElementById('auth-password')?.value;
+  if (user && pass) authenticate(user, pass, true);
+}
+
+// Start with auth view
+loadView('auth');
 
 // ======== aDDING SOUND EFFECTS , delete if you dont like =====
 const hitounds = new Audio('/sounds/hit.mp3');

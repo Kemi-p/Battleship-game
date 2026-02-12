@@ -1,0 +1,21 @@
+<div id="lobby-screen">
+  <h1>Welcome back, <span id="current-user">...</span>!</h1>
+  <p id="lobby-status">Looking for opponents...</p>
+
+  <section>
+    <h3>Online Players</h3>
+    <button id="refresh-players-btn" class="action-btn small">Refresh</button>
+    <ul id="player-list" class="player-list"></ul>
+  </section>
+
+  <!-- Incoming invite popup -->
+  <div id="invite-notification" class="invite-box" style="display:none;">
+    <p><strong id="invite-from">Someone</strong> invited you to a match!</p>
+    <div class="controls-container">
+      <button id="accept-invite-btn" class="action-btn">Accept</button>
+      <button id="decline-invite-btn" class="action-btn secondary">Decline</button>
+    </div>
+  </div>
+
+  <button id="logout-btn" class="action-btn secondary">Logout</button>
+</div>
