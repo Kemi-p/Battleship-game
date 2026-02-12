@@ -1,4 +1,4 @@
-// src/main.js
+
 import './styles/main.scss';
 
 import {
@@ -8,12 +8,13 @@ import {
   isShipAlreadyPlaced,
   canPlaceShip,
   createShip,
-  generateRandomEnemyShips
+  generateRandomEnemyShips,
+  areAllShipsPlaced
 } from './modules/shipUtils.js';
 
 import { createGrid, addBoardLabels } from './modules/boardUI.js';
 
-// Global state (still in main.js for now)
+
 let selectedShipType = 'carrier';
 let selectedOrientation = 'horizontal';
 let playerShips = [];
@@ -78,7 +79,7 @@ function setupPlayerBoardEvents(playerTiles) {
         const newShip = createShip(row, col, selectedShipType, isHorizontal);
         playerShips.push(newShip);
 
-        // Apply UI classes (this is the UI part)
+        // Apply UI classes
         newShip.positions.forEach(pos => {
           const selector = `#playerGrid .tile[data-row="${pos.row}"][data-column="${pos.column}"]`;
           const tileElem = document.querySelector(selector);
@@ -100,12 +101,24 @@ function setupPlayerBoardEvents(playerTiles) {
 function setupEnemyBoardEvents(enemyTiles) {
   enemyTiles.forEach(tile => {
     tile.addEventListener('click', () => {
+
+      if (!areAllShipsPlaced(playerShips)) {
+        gameMessageElem.textContent = 'You must place all your ships before firing!';
+        statusMessageElem.textContent = 'Deploy your fleet first.';
+      
+        document.querySelector('.deployment-section')?.classList.add('highlight-warning');
+        setTimeout(() => {
+          document.querySelector('.deployment-section')?.classList.remove('highlight-warning');
+        }, 2000);
+        return;
+      }
+
       const row = parseInt(tile.dataset.row);
       const col = parseInt(tile.dataset.column);
       const key = `${row}-${col}`;
 
       if (shotsFired.has(key)) {
-        return; // already fired here
+        return; 
       }
 
       shotsFired.add(key);
@@ -120,8 +133,7 @@ function setupEnemyBoardEvents(enemyTiles) {
         if (ship.positions.some(pos => pos.row === row && pos.column === col)) {
           isHit = true;
           tileElem.classList.add('hit');
-          gameMessageElem.textContent = 'HIT! (your ship)';
-          console.log(`HIT on your ${ship.type} at ${rowLetters[row]}${col + 1}`);
+          gameMessageElem.textContent = `YASSS QWEEEEN!! You hit enemy ship ${shipTypes[ship.type].name} at ${rowLetters[row]}${col + 1}!`;
           break;
         }
       }
@@ -134,7 +146,7 @@ function setupEnemyBoardEvents(enemyTiles) {
   });
 }
 
-// Initialize everything
+
 function initializeGame() {
   const playerTiles = createGrid('playerGrid');
   const enemyTiles = createGrid('enemyGrid');
@@ -173,10 +185,17 @@ function initializeGame() {
     resetButton.addEventListener('click', resetPlayerShips);
   }
 
-  // Fire randomly button (example)
+  // Fire randomly button 
   const fireRandomBtn = document.getElementById('fireRandomBtn');
   if (fireRandomBtn) {
     fireRandomBtn.addEventListener('click', () => {
+
+      if (!areAllShipsPlaced(playerShips)) {
+    gameMessageElem.textContent = 'Place all ships first before firing randomly!';
+    return;
+  }
+
+
       let attempts = 0;
       while (attempts < 500) {
         const row = Math.floor(Math.random() * gridSize);

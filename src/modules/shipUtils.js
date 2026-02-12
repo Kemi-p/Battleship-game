@@ -133,3 +133,12 @@ export function generateRandomEnemyShips() {
 
   return enemyShips;
 }
+
+
+export function areAllShipsPlaced(playerShips) {
+  // Check if we have exactly one ship of each type
+  const placedTypes = new Set(playerShips.map(ship => ship.type));
+  const requiredTypes = Object.keys(shipTypes); // ['carrier', 'battleship', ...]
+
+  return requiredTypes.every(type => placedTypes.has(type));
+}
