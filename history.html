@@ -1,12 +1,103 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="stylesheet" href="main.scss">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Match History - Battleship</title>
+    <link rel="stylesheet" href="src/styles/history.css">
 </head>
 <body>
-    <h1>History page coming soon</h1>
+    <nav class="navbar">
+        <a href="index.html" class="nav-link">Game</a>
+        <a href="history.html" class="nav-link">Match History</a>
+    </nav>
+    <!-- Main container -->
+    <div class="main-container">
+       
+        <!-- match history -->
+        <section class="history-section">
+            <h1>Match History</h1>
+           
+            <!-- Table to display game stats-->
+            <table class="history-table">
+                <!-- Table header row -->
+                <thead>
+                    <tr>
+                        <th>Game #</th>
+                        <th>Result</th>
+                        <th>Hits</th>
+                        <th>Misses</th>
+                        <th>Ships Sunk</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <!--hardcoded match data -->
+                <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td class="win">Win</td>
+                        <td>17</td>
+                        <td>23</td>
+                        <td>5/5</td>
+                        <td>Jan 15, 2026</td>
+                    </tr>
+                    <tr>
+                        <td>2</td>
+                        <td class="loss">Loss</td>
+                        <td>12</td>
+                        <td>31</td>
+                        <td>3/5</td>
+                        <td>Jan 20, 2026</td>
+                    </tr>
+                    <tr>
+                        <td>3</td>
+                        <td class="win">Win</td>
+                        <td>17</td>
+                        <td>19</td>
+                        <td>5/5</td>
+                        <td>Jan 25, 2026</td>
+                    </tr>
+                    <tr>
+                        <td>4</td>
+                        <td class="win">Win</td>
+                        <td>17</td>
+                        <td>28</td>
+                        <td>5/5</td>
+                        <td>Jan 28, 2026</td>
+                    </tr>
+                    <tr>
+                        <td>5</td>
+                        <td class="loss">Loss</td>
+                        <td>14</td>
+                        <td>35</td>
+                        <td>4/5</td>
+                        <td>Feb 1, 2026</td>
+                    </tr>
+                </tbody>
+            </table>
+            <!-- Summary stats-->
+            <div class="stats-summary">
+                <h3>Overall Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-label">Total Games:</span>
+                        <span class="stat-value">5</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Wins:</span>
+                        <span class="stat-value">3</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Losses:</span>
+                        <span class="stat-value">2</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Win Rate:</span>
+                        <span class="stat-value">60%</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
 </body>
 </html>

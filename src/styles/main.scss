@@ -145,7 +145,8 @@ select {
 }
 
 .board {
-  width: ($tile-size + $grid-gap) * 12 + ($board-border-width * 2) + ($board-padding * 2);
+  width: 100%;                      // full width on small screens - quick fix for mobile layout
+  max-width: ($tile-size + $grid-gap) * 12 + ($board-border-width * 2) + ($board-padding * 2);
   background-color: mix($tile-base, white, 80%);
   border: $board-border-width solid $border;
   border-radius: $border-radius;
@@ -153,7 +154,9 @@ select {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
   gap: $grid-gap;
+  margin: 0 auto;
 }
+
 
 .tile {
   @include tile-base;
@@ -202,3 +205,25 @@ select {
   font-weight: bold;
   margin-top: 12px;
 }
+
+.board-wrapper {
+  margin: 1rem auto;
+}
+
+.boards-container {
+  flex-direction: column;           
+  gap: 2rem;
+}
+
+
+@media (min-width: $breakpoint-md) {   // ~768px
+  .boards-container {
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .board {
+    width: auto;  
+  }
+}
+

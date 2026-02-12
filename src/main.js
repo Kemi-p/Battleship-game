@@ -14,7 +14,40 @@ import {
 
 import { createGrid, addBoardLabels } from './modules/boardUI.js';
 
+import { connect, authenticate, listPlayers, disconnect } from './services/services.js';
 
+// ======== aDDING SOUND EFFECTS , delete if you dont like =====
+const hitounds = new Audio('/sounds/hit.mp3');
+const missounds = new Audio('/sounds/miss.mp3');
+
+hitounds.volume = 0.5;
+missounds.volume = 0.5;
+
+
+
+//============= ends here my sista
+
+const statusEl = document.getElementById('status');
+
+connect((status) => {
+  statusEl.textContent = status;
+});
+
+document.getElementById('connectBtn').onclick = () => connect();
+
+document.getElementById('registerBtn').onclick = () => {
+  const user = document.getElementById('username').value;
+  const pass = document.getElementById('password').value;
+  authenticate(user, pass, true);
+};
+
+document.getElementById('loginBtn').onclick = () => {
+  const user = document.getElementById('username').value;
+  const pass = document.getElementById('password').value;
+  authenticate(user, pass, false);
+};
+
+document.getElementById('listPlayersBtn').onclick = listPlayers;
 let selectedShipType = 'carrier';
 let selectedOrientation = 'horizontal';
 let playerShips = [];
@@ -133,7 +166,7 @@ function setupEnemyBoardEvents(enemyTiles) {
         if (ship.positions.some(pos => pos.row === row && pos.column === col)) {
           isHit = true;
           tileElem.classList.add('hit');
-          gameMessageElem.textContent = `YASSS QWEEEEN!! You hit enemy ship ${shipTypes[ship.type].name} at ${rowLetters[row]}${col + 1}!`;
+          gameMessageElem.textContent = `Yasss !! You hit enemy ship ${shipTypes[ship.type].name} at ${rowLetters[row]}${col + 1}!`;
           break;
         }
       }
