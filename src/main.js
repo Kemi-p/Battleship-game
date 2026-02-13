@@ -1,3 +1,4 @@
+// src/main.js
 
 import './styles/main.scss';
 
@@ -15,25 +16,64 @@ import {
 import { createGrid, addBoardLabels } from './modules/boardUI.js';
 
 import { connect, authenticate, listPlayers, disconnect } from './services/services.js';
-// Helper to load view HTML
-async function loadView(viewName) {
-  const response = await fetch(`/src/views/${viewName}.html`);
-  const html = await response.text();
-  document.getElementById('app').innerHTML = html;
+import authView from './views/auth.html?raw';
+import lobbyView from './views/lobby.html?raw';
+import gameView from './views/game.html?raw';
 
-  // Re-attach event listeners after inserting HTML
+// Sound effects
+const hitSound = new Audio('/sounds/hit.mp3');
+const missSound = new Audio('/sounds/miss.mp3');
+hitSound.volume = 0.5;
+missSound.volume = 0.5;
+
+// Game state globals
+let selectedShipType = 'carrier';
+let selectedOrientation = 'horizontal';
+let playerShips = [];
+let enemyShips = [];
+let shotsFired = new Set();
+let currentUsername = null;          // ← FIXED: declare it here
+let statusMessageElem = null;
+let gameMessageElem = null;
+
+// Status update helper – finds the right element in current view
+function updateStatus(message) {
+  const possibleStatusEls = [
+    document.getElementById('auth-status'),
+    document.getElementById('lobby-status'),
+    document.getElementById('statusMessage')
+  ];
+
+  const statusEl = possibleStatusEls.find(el => el !== null);
+  if (statusEl) {
+    statusEl.textContent = message;
+  } else {
+    console.log('[Status]', message);
+  }
+}
+
+// Load a view from partial HTML
+function loadView(viewName) {
+  let html = '';
+  if (viewName === 'auth') html = authView;
+  else if (viewName === 'lobby') html = lobbyView;
+  else if (viewName === 'game') html = gameView;
+  else {
+    document.getElementById('app').innerHTML = '<p>View not found</p>';
+    return;
+  }
+
+  document.getElementById('app').innerHTML = html;
   attachViewListeners(viewName);
 }
 
-// Call this after inserting HTML
+// Attach event listeners depending on which view was loaded
 function attachViewListeners(view) {
   if (view === 'auth') {
     document.getElementById('auth-login-btn')?.addEventListener('click', handleLogin);
     document.getElementById('auth-register-btn')?.addEventListener('click', handleRegister);
     document.getElementById('skip-auth')?.addEventListener('click', () => {
-      // Go straight to single-player mode
       loadView('game');
-      initializeSinglePlayerGame();
     });
   }
 
@@ -43,68 +83,92 @@ function attachViewListeners(view) {
       disconnect();
       loadView('auth');
     });
-    // Attach accept/decline listeners, etc.
+  }
+
+  if (view === 'game') {
+    initializeGame(); // Only here – when DOM elements exist
   }
 }
 
-// Example handlers
+// Auth button handlers
 function handleLogin() {
   const user = document.getElementById('auth-username')?.value.trim();
   const pass = document.getElementById('auth-password')?.value;
-  if (user && pass) authenticate(user, pass, false);
+  if (!user || !pass) return updateStatus('Please enter username and password');
+  
+  updateStatus('Logging in...');
+  authenticate(user, pass, false);
 }
 
 function handleRegister() {
   const user = document.getElementById('auth-username')?.value.trim();
   const pass = document.getElementById('auth-password')?.value;
-  if (user && pass) authenticate(user, pass, true);
+  if (!user || !pass) return updateStatus('Please enter username and password');
+  
+  updateStatus('Registering...');
+  authenticate(user, pass, true);
 }
 
-// Start with auth view
-loadView('auth');
+// Full game initialization
+function initializeGame() {
+  const playerTiles = createGrid('playerGrid');
+  const enemyTiles = createGrid('enemyGrid');
+  addBoardLabels();
 
-// ======== aDDING SOUND EFFECTS , delete if you dont like =====
-const hitounds = new Audio('/sounds/hit.mp3');
-const missounds = new Audio('/sounds/miss.mp3');
+  enemyShips = generateRandomEnemyShips();
 
-hitounds.volume = 0.5;
-missounds.volume = 0.5;
+  if (playerTiles) setupPlayerBoardEvents(playerTiles);
+  if (enemyTiles) setupEnemyBoardEvents(enemyTiles);
 
+  const shipSelect = document.getElementById('shipSelect');
+  if (shipSelect) {
+    shipSelect.addEventListener('change', e => {
+      selectedShipType = e.target.value;
+    });
+  }
 
+  const orientationSelect = document.getElementById('orientationSelect');
+  if (orientationSelect) {
+    orientationSelect.addEventListener('change', e => {
+      selectedOrientation = e.target.value;
+    });
+  }
 
-//============= ends here my sista
+  document.getElementById('resetButton')?.addEventListener('click', resetPlayerShips);
 
-const statusEl = document.getElementById('status');
+  document.getElementById('fireRandomBtn')?.addEventListener('click', () => {
+    if (!areAllShipsPlaced(playerShips)) {
+      gameMessageElem.textContent = 'Place all ships first before firing randomly!';
+      return;
+    }
 
-connect((status) => {
-  statusEl.textContent = status;
-});
+    let attempts = 0;
+    while (attempts < 500) {
+      const row = Math.floor(Math.random() * gridSize);
+      const col = Math.floor(Math.random() * gridSize);
+      const key = `${row}-${col}`;
+      if (!shotsFired.has(key)) {
+        const tile = document.querySelector(`#enemyGrid .tile[data-row="${row}"][data-column="${col}"]`);
+        if (tile) tile.click();
+        break;
+      }
+      attempts++;
+    }
+    if (attempts >= 500) {
+      gameMessageElem.textContent = 'No valid targets left!';
+    }
+  });
 
-document.getElementById('connectBtn').onclick = () => connect();
+  statusMessageElem = document.getElementById('statusMessage');
+  gameMessageElem = document.getElementById('gameMessage');
 
-document.getElementById('registerBtn').onclick = () => {
-  const user = document.getElementById('username').value;
-  const pass = document.getElementById('password').value;
-  authenticate(user, pass, true);
-};
+  if (statusMessageElem) {
+    statusMessageElem.textContent = 'Select a ship and orientation, then click on your board to place it.';
+  }
+}
 
-document.getElementById('loginBtn').onclick = () => {
-  const user = document.getElementById('username').value;
-  const pass = document.getElementById('password').value;
-  authenticate(user, pass, false);
-};
-
-document.getElementById('listPlayersBtn').onclick = listPlayers;
-let selectedShipType = 'carrier';
-let selectedOrientation = 'horizontal';
-let playerShips = [];
-let enemyShips = [];
-let shotsFired = new Set();
-
-const statusMessageElem = document.getElementById('statusMessage');
-const gameMessageElem = document.getElementById('gameMessage');
-
-// Helper to disable a ship in the dropdown after placing it
+// ───────────────────────────────────────────────
+// Your helper functions (unchanged)
 function disableShipInDropdown(shipType) {
   const select = document.getElementById('shipSelect');
   if (!select) return;
@@ -118,11 +182,10 @@ function disableShipInDropdown(shipType) {
   }
 }
 
-// Helper to reset all player ships and UI
 function resetPlayerShips() {
   const tiles = document.querySelectorAll('#playerGrid .tile');
   tiles.forEach(tile => {
-    tile.className = 'tile'; // reset classes
+    tile.className = 'tile';
   });
 
   playerShips = [];
@@ -141,7 +204,6 @@ function resetPlayerShips() {
   }
 }
 
-// Handle clicking on player board (placing ships)
 function setupPlayerBoardEvents(playerTiles) {
   playerTiles.forEach(tile => {
     tile.addEventListener('click', () => {
@@ -159,13 +221,10 @@ function setupPlayerBoardEvents(playerTiles) {
         const newShip = createShip(row, col, selectedShipType, isHorizontal);
         playerShips.push(newShip);
 
-        // Apply UI classes
         newShip.positions.forEach(pos => {
           const selector = `#playerGrid .tile[data-row="${pos.row}"][data-column="${pos.column}"]`;
           const tileElem = document.querySelector(selector);
-          if (tileElem) {
-            tileElem.classList.add(selectedShipType);
-          }
+          if (tileElem) tileElem.classList.add(selectedShipType);
         });
 
         disableShipInDropdown(selectedShipType);
@@ -177,15 +236,12 @@ function setupPlayerBoardEvents(playerTiles) {
   });
 }
 
-// Handle clicking on enemy board (firing shots)
 function setupEnemyBoardEvents(enemyTiles) {
   enemyTiles.forEach(tile => {
     tile.addEventListener('click', () => {
-
       if (!areAllShipsPlaced(playerShips)) {
         gameMessageElem.textContent = 'You must place all your ships before firing!';
         statusMessageElem.textContent = 'Deploy your fleet first.';
-      
         document.querySelector('.deployment-section')?.classList.add('highlight-warning');
         setTimeout(() => {
           document.querySelector('.deployment-section')?.classList.remove('highlight-warning');
@@ -197,10 +253,7 @@ function setupEnemyBoardEvents(enemyTiles) {
       const col = parseInt(tile.dataset.column);
       const key = `${row}-${col}`;
 
-      if (shotsFired.has(key)) {
-        return; 
-      }
-
+      if (shotsFired.has(key)) return;
       shotsFired.add(key);
 
       const selector = `#enemyGrid .tile[data-row="${row}"][data-column="${col}"]`;
@@ -226,80 +279,78 @@ function setupEnemyBoardEvents(enemyTiles) {
   });
 }
 
+// ───────────────────────────────────────────────
+// Listen for successful authentication
+window.addEventListener('auth-success', (event) => {
+  const username = event.detail;
+  currentUsername = username;
 
-function initializeGame() {
-  const playerTiles = createGrid('playerGrid');
-  const enemyTiles = createGrid('enemyGrid');
-  addBoardLabels();
+  loadView('lobby').then(() => {
+    const currentUserEl = document.getElementById('current-user');
+    if (currentUserEl) {
+      currentUserEl.textContent = username;
+      console.log('Welcome message updated:', username);
+    } else {
+      console.error('current-user element not found after loading lobby view');
+    }
 
-  // Place enemy ships at start
-  enemyShips = generateRandomEnemyShips();
+    listPlayers(); // auto-refresh
+  }).catch(err => {
+    console.error('Failed to load lobby view:', err);
+  });
+});
 
-  // Set up click handlers
-  if (playerTiles) {
-    setupPlayerBoardEvents(playerTiles);
-  }
-  if (enemyTiles) {
-    setupEnemyBoardEvents(enemyTiles);
-  }
+window.addEventListener('player-list-updated', (event) => {
+  const players = event.detail || [];
 
-  // Ship selection dropdown
-  const shipSelect = document.getElementById('shipSelect');
-  if (shipSelect) {
-    shipSelect.addEventListener('change', e => {
-      selectedShipType = e.target.value;
-    });
-  }
-
-  // Orientation selection
-  const orientationSelect = document.getElementById('orientationSelect');
-  if (orientationSelect) {
-    orientationSelect.addEventListener('change', e => {
-      selectedOrientation = e.target.value;
-    });
-  }
-
-  // Reset button
-  const resetButton = document.getElementById('resetButton');
-  if (resetButton) {
-    resetButton.addEventListener('click', resetPlayerShips);
-  }
-
-  // Fire randomly button 
-  const fireRandomBtn = document.getElementById('fireRandomBtn');
-  if (fireRandomBtn) {
-    fireRandomBtn.addEventListener('click', () => {
-
-      if (!areAllShipsPlaced(playerShips)) {
-    gameMessageElem.textContent = 'Place all ships first before firing randomly!';
+  const listEl = document.getElementById('player-list');
+  if (!listEl) {
+    console.warn('player-list element not found');
     return;
   }
 
+  listEl.innerHTML = ''; // clear old list
 
-      let attempts = 0;
-      while (attempts < 500) {
-        const row = Math.floor(Math.random() * gridSize);
-        const col = Math.floor(Math.random() * gridSize);
-        const key = `${row}-${col}`;
-        if (!shotsFired.has(key)) {
-          // Simulate click on that tile
-          const tile = document.querySelector(`#enemyGrid .tile[data-row="${row}"][data-column="${col}"]`);
-          if (tile) tile.click();
-          break;
-        }
-        attempts++;
-      }
-      if (attempts >= 500) {
-        gameMessageElem.textContent = 'No valid targets left!';
+  if (players.length === 0) {
+    listEl.innerHTML = '<li>No other players online right now</li>';
+    return;
+  }
+
+  players.forEach(player => {
+    if (player.username === currentUsername) return; // skip yourself
+
+    const li = document.createElement('li');
+    li.textContent = player.username;
+
+    // Click to send invite
+    li.style.cursor = 'pointer';
+    li.style.padding = '0.8rem';
+    li.style.borderBottom = '1px solid #ffb3d9';
+
+    li.addEventListener('click', () => {
+      if (confirm(`Send invite to ${player.username}?`)) {
+        sendInvite(player.username);
+        updateStatus(`Invite sent to ${player.username}`);
       }
     });
-  }
 
-  // Optional: initial status
-  if (statusMessageElem) {
-    statusMessageElem.textContent = 'Select a ship and orientation, then click on your board to place it.';
-  }
-}
+    listEl.appendChild(li);
+  });
+});
 
-// Start the game when page loads
-initializeGame();
+// ───────────────────────────────────────────────
+// Start the application
+connect(updateStatus)
+  .then(() => {
+    loadView('auth');
+  })
+  .catch(err => {
+    console.error('WebSocket connection failed:', err);
+    document.getElementById('app').innerHTML = `
+      <p style="color: red; text-align: center; padding: 3rem;">
+        Cannot connect to the game server.<br>
+        <small>${err.message}</small><br><br>
+        <button onclick="location.reload()">Try again</button>
+      </p>
+    `;
+  });

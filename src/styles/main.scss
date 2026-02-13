@@ -244,3 +244,49 @@ select {
   }
 }
 
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: white;
+  padding: 2rem;
+  border-radius: 12px;
+  max-width: 400px;
+  width: 90%;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  text-align: center;
+}
+
+.invite-box {
+  background: $accent;
+  padding: 1.5rem;
+  border-radius: 12px;
+  margin: 1rem 0;
+  text-align: center;
+}
+
+.player-list {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+
+  li {
+    padding: 0.8rem;
+    border-bottom: 1px solid $border;
+    cursor: pointer;
+    transition: background 0.2s;
+
+    &:hover {
+      background: $tile-hover;
+    }
+  }
+}
+
+.small { font-size: 0.9rem; padding: 0.6rem 1.2rem; }

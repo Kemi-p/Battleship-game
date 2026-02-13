@@ -8,7 +8,8 @@ const serverURL = "ws://0.0.0.0:3000";
 /**
  this is the function that connects to the server. it will return a promise so that yu can wait for connection before doing other things like logging in or sending invites. 
  it also takes an optional callback function that will be called with status updates (like "connected", "disconnected", "error", etc) so you can update the UI accordingly.
- */
+ */ 
+//==================DIDNT FINISH HERE--COME BACK
 export function connect(onStatusUpdate) {
   return new Promise((resolve, reject) => {
     if (
@@ -59,19 +60,26 @@ export function connect(onStatusUpdate) {
 // Handle incoming messages from server (add more cases as needed)
 function handleServerMessage(msg, onStatusUpdate) {
   switch (msg.type) {
-    case "auth_success":
+    case 'auth_success':
       sessionToken = msg.sessionToken;
+      // Important: trigger UI change
+      window.dispatchEvent(new CustomEvent('auth-success', { detail: msg.user.username }));
       onStatusUpdate?.(`Logged in as ${msg.user.username}`);
       break;
 
-    case "auth_error":
-      onStatusUpdate?.(`Error: ${msg.message}`);
+    case 'auth_error':
+    case 'error':                     // ← add this
+      onStatusUpdate?.(`Error: ${msg.message || 'Unknown error'}`);
+      console.warn('Server error:', msg);
       break;
 
-    case "player_list":
-      console.log("Available players:", msg.players);
-      onStatusUpdate?.(`Found ${msg.players.length} players online`);
-      break;
+    case 'player_list':
+  console.log('Available players:', msg.players);
+  onStatusUpdate?.(`Found ${msg.players.length} players online`);
+
+  // Dispatch event so main.js can update UI
+  window.dispatchEvent(new CustomEvent('player-list-updated', { detail: msg.players }));
+  break;
 
     case "invite_received":
       console.log(`Invite from ${msg.from}! Invite ID: ${msg.inviteId}`);
@@ -99,8 +107,8 @@ function handleServerMessage(msg, onStatusUpdate) {
       onStatusUpdate?.(`Game over! Winner: ${msg.winner} (${msg.reason})`);
       break;
 
-    default:
-      console.log("Unhandled message type:", msg.type);
+   default:
+      console.log('Unhandled message type:', msg.type, msg);
   }
 }
 
