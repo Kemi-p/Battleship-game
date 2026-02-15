@@ -3,6 +3,7 @@
 import { gridSize, columnLetters, rowNumbers } from './shipUtils.js';
 
 export function createGrid(containerId) {
+  console.log(`Creating grid in container: ${containerId}`);
   const container = document.getElementById(containerId);
   if (!container) return null;
 

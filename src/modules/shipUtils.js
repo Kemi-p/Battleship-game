@@ -142,3 +142,15 @@ export function areAllShipsPlaced(playerShips) {
 
   return requiredTypes.every(type => placedTypes.has(type));
 }
+
+// Convert internal {row, col} to server "A1" format
+export function posToCoord(row, col) {
+  return `${rowLetters[row]}${col + 1}`;
+}
+
+// Convert server "A1" to internal {row, col}
+export function coordToPos(coord) {
+  const letter = coord[0].toUpperCase();
+  const number = parseInt(coord.slice(1)) - 1;
+  return { row: rowLetters.indexOf(letter), column: number };
+}

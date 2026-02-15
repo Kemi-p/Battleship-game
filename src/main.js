@@ -1,4 +1,4 @@
-// src/main.js
+
 
 import './styles/main.scss';
 
@@ -10,12 +10,24 @@ import {
   canPlaceShip,
   createShip,
   generateRandomEnemyShips,
-  areAllShipsPlaced
+  areAllShipsPlaced,
+  posToCoord,
+  coordToPos
 } from './modules/shipUtils.js';
 
 import { createGrid, addBoardLabels } from './modules/boardUI.js';
 
-import { connect, authenticate, listPlayers, disconnect } from './services/services.js';
+import {
+  connect,
+  authenticate,
+  listPlayers,
+  disconnect,
+  sendInvite,
+  acceptInvite,
+  placeShips,
+  shoot
+} from './services/services.js';
+
 import authView from './views/auth.html?raw';
 import lobbyView from './views/lobby.html?raw';
 import gameView from './views/game.html?raw';
@@ -26,153 +38,248 @@ const missSound = new Audio('/sounds/miss.mp3');
 hitSound.volume = 0.5;
 missSound.volume = 0.5;
 
-// Game state globals
+// Game state
 let selectedShipType = 'carrier';
 let selectedOrientation = 'horizontal';
 let playerShips = [];
-let enemyShips = [];
 let shotsFired = new Set();
-let currentUsername = null;          // ← FIXED: declare it here
+let currentUsername = null;
+let currentGameId = null;
+let currentInviteId = null;
 let statusMessageElem = null;
 let gameMessageElem = null;
+let isSinglePlayer = false;
+let isMyTurn = false;
+let opponentUsername = 'Opponent';
 
-// Status update helper – finds the right element in current view
+// Helpers
 function updateStatus(message) {
-  const possibleStatusEls = [
+  const possibleEls = [
     document.getElementById('auth-status'),
     document.getElementById('lobby-status'),
     document.getElementById('statusMessage')
   ];
-
-  const statusEl = possibleStatusEls.find(el => el !== null);
-  if (statusEl) {
-    statusEl.textContent = message;
+  const el = possibleEls.find(e => e !== null);
+  if (el) {
+    el.textContent = message;
   } else {
-    console.log('[Status]', message);
+    console.log('[STATUS]', message);
   }
 }
 
-// Load a view from partial HTML
 function loadView(viewName) {
   let html = '';
   if (viewName === 'auth') html = authView;
   else if (viewName === 'lobby') html = lobbyView;
   else if (viewName === 'game') html = gameView;
   else {
-    document.getElementById('app').innerHTML = '<p>View not found</p>';
-    return;
+    html = '<p>View not found</p>';
   }
-
   document.getElementById('app').innerHTML = html;
   attachViewListeners(viewName);
 }
 
-// Attach event listeners depending on which view was loaded
 function attachViewListeners(view) {
   if (view === 'auth') {
-    document.getElementById('auth-login-btn')?.addEventListener('click', handleLogin);
-    document.getElementById('auth-register-btn')?.addEventListener('click', handleRegister);
-    document.getElementById('skip-auth')?.addEventListener('click', () => {
-      loadView('game');
-    });
+    const loginBtn = document.getElementById('auth-login-btn');
+    if (loginBtn) loginBtn.addEventListener('click', handleLogin);
+
+    const regBtn = document.getElementById('auth-register-btn');
+    if (regBtn) regBtn.addEventListener('click', handleRegister);
+
+    const skipBtn = document.getElementById('skip-auth');
+    if (skipBtn) {
+      skipBtn.addEventListener('click', () => {
+        isSinglePlayer = true;
+        loadView('game');
+      });
+    }
   }
 
   if (view === 'lobby') {
-    document.getElementById('refresh-players-btn')?.addEventListener('click', listPlayers);
-    document.getElementById('logout-btn')?.addEventListener('click', () => {
-      disconnect();
-      loadView('auth');
-    });
+    const refreshBtn = document.getElementById('refresh-players-btn');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => {
+        listPlayers();
+        updateStatus('Refreshing players...');
+        console.log('[Lobby] Manual refresh requested');
+      });
+    }
+
+    const logoutBtn = document.getElementById('logout-btn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', () => {
+        disconnect();
+        loadView('auth');
+      });
+    }
+
+    const acceptBtn = document.getElementById('accept-invite-btn');
+    if (acceptBtn) {
+      acceptBtn.addEventListener('click', () => {
+        if (currentInviteId) {
+          acceptInvite(currentInviteId);
+          const notif = document.getElementById('invite-notification');
+          if (notif) notif.style.display = 'none';
+          updateStatus('Invite accepted — waiting for game start...');
+          currentInviteId = null;
+        }
+      });
+    }
+
+    const declineBtn = document.getElementById('decline-invite-btn');
+    if (declineBtn) {
+      declineBtn.addEventListener('click', () => {
+        const notif = document.getElementById('invite-notification');
+        if (notif) notif.style.display = 'none';
+        updateStatus('Invite declined');
+        currentInviteId = null;
+      });
+    }
   }
 
   if (view === 'game') {
-    initializeGame(); // Only here – when DOM elements exist
+    //console.log('[DEBUG] Initializing game view');
+    initializeGame();
+
+    const readyBtn = document.getElementById('ready-btn');
+    if (readyBtn) {
+      readyBtn.addEventListener('click', () => {
+        if (isSinglePlayer) return;
+
+        if (!areAllShipsPlaced(playerShips)) {
+          updateStatus('Place all ships first!');
+          return;
+        }
+
+        const shipsToSend = playerShips.map(ship => {
+          const startPos = ship.positions[0];
+          const isHorizontal = ship.positions.every((p, i) =>
+            i === 0 || (p.row === startPos.row && p.column === startPos.column + i)
+          );
+          return {
+            type: ship.type,
+            start: posToCoord(startPos.row, startPos.column),
+            orientation: isHorizontal ? 'horizontal' : 'vertical'
+          };
+        });
+
+        placeShips(shipsToSend);
+        updateStatus('Ships submitted — waiting for opponent...');
+
+        const section = document.querySelector('.deployment-section');
+        if (section) section.style.pointerEvents = 'none';
+
+        if (readyBtn) readyBtn.disabled = true;
+      });
+    }
   }
 }
 
-// Auth button handlers
+// Auth handlers
 function handleLogin() {
-  const user = document.getElementById('auth-username')?.value.trim();
-  const pass = document.getElementById('auth-password')?.value;
-  if (!user || !pass) return updateStatus('Please enter username and password');
-  
+  const username = document.getElementById('auth-username')?.value.trim();
+  const password = document.getElementById('auth-password')?.value;
+  if (!username || !password) return updateStatus('Username and password required');
   updateStatus('Logging in...');
-  authenticate(user, pass, false);
+  authenticate(username, password, false);
 }
 
 function handleRegister() {
-  const user = document.getElementById('auth-username')?.value.trim();
-  const pass = document.getElementById('auth-password')?.value;
-  if (!user || !pass) return updateStatus('Please enter username and password');
-  
+  const username = document.getElementById('auth-username')?.value.trim();
+  const password = document.getElementById('auth-password')?.value;
+  if (!username || !password) return updateStatus('Username and password required');
   updateStatus('Registering...');
-  authenticate(user, pass, true);
+  authenticate(username, password, true);
 }
 
-// Full game initialization
 function initializeGame() {
-  const playerTiles = createGrid('playerGrid');
-  const enemyTiles = createGrid('enemyGrid');
+  createGrid('playerGrid');
+  createGrid('enemyGrid');
   addBoardLabels();
 
-  enemyShips = generateRandomEnemyShips();
+  if (isSinglePlayer) {
+    // enemyShips = generateRandomEnemyShips();  // uncomment if you want offline mode
+    const readyBtn = document.getElementById('ready-btn');
+    if (readyBtn) readyBtn.style.display = 'none';
+    isMyTurn = true;
+  }
 
-  if (playerTiles) setupPlayerBoardEvents(playerTiles);
-  if (enemyTiles) setupEnemyBoardEvents(enemyTiles);
+  setupPlayerBoardEvents();
+  setupEnemyBoardEvents();
 
   const shipSelect = document.getElementById('shipSelect');
-  if (shipSelect) {
-    shipSelect.addEventListener('change', e => {
-      selectedShipType = e.target.value;
-    });
-  }
+  if (shipSelect) shipSelect.addEventListener('change', e => selectedShipType = e.target.value);
 
-  const orientationSelect = document.getElementById('orientationSelect');
-  if (orientationSelect) {
-    orientationSelect.addEventListener('change', e => {
-      selectedOrientation = e.target.value;
-    });
-  }
+  const orientSelect = document.getElementById('orientationSelect');
+  if (orientSelect) orientSelect.addEventListener('change', e => selectedOrientation = e.target.value);
 
-  document.getElementById('resetButton')?.addEventListener('click', resetPlayerShips);
+  const resetBtn = document.getElementById('resetButton');
+  if (resetBtn) resetBtn.addEventListener('click', resetPlayerShips);
 
-  document.getElementById('fireRandomBtn')?.addEventListener('click', () => {
-    if (!areAllShipsPlaced(playerShips)) {
-      gameMessageElem.textContent = 'Place all ships first before firing randomly!';
-      return;
-    }
-
-    let attempts = 0;
-    while (attempts < 500) {
-      const row = Math.floor(Math.random() * gridSize);
-      const col = Math.floor(Math.random() * gridSize);
-      const key = `${row}-${col}`;
-      if (!shotsFired.has(key)) {
-        const tile = document.querySelector(`#enemyGrid .tile[data-row="${row}"][data-column="${col}"]`);
-        if (tile) tile.click();
-        break;
-      }
-      attempts++;
-    }
-    if (attempts >= 500) {
-      gameMessageElem.textContent = 'No valid targets left!';
-    }
-  });
+  const randomBtn = document.getElementById('fireRandomBtn');
+  if (randomBtn) randomBtn.addEventListener('click', fireRandomShot);
 
   statusMessageElem = document.getElementById('statusMessage');
   gameMessageElem = document.getElementById('gameMessage');
 
   if (statusMessageElem) {
-    statusMessageElem.textContent = 'Select a ship and orientation, then click on your board to place it.';
+    statusMessageElem.textContent = 'Select ship type & orientation, click on your board to place.';
   }
 }
 
-// ───────────────────────────────────────────────
-// Your helper functions (unchanged)
+function resetPlayerShips() {
+  document.querySelectorAll('#playerGrid .tile').forEach(tile => tile.className = 'tile');
+  playerShips = [];
+
+  const select = document.getElementById('shipSelect');
+  if (select) {
+    Array.from(select.options).forEach(opt => {
+      const type = opt.value;
+      opt.disabled = false;
+      opt.textContent = `${shipTypes[type].name} (${shipTypes[type].length} tiles)`;
+    });
+  }
+
+  if (statusMessageElem) {
+    statusMessageElem.textContent = 'Select ship & orientation, click your board to place.';
+  }
+}
+
+function setupPlayerBoardEvents() {
+  document.querySelectorAll('#playerGrid .tile').forEach(tile => {
+    tile.addEventListener('click', () => {
+      const row = parseInt(tile.dataset.row);
+      const col = parseInt(tile.dataset.column);
+
+      if (isShipAlreadyPlaced(selectedShipType, playerShips)) {
+        if (statusMessageElem) statusMessageElem.textContent = `${shipTypes[selectedShipType].name} already placed!`;
+        return;
+      }
+
+      const horizontal = selectedOrientation === 'horizontal';
+
+      if (canPlaceShip(row, col, selectedShipType, horizontal, playerShips)) {
+        const ship = createShip(row, col, selectedShipType, horizontal);
+        playerShips.push(ship);
+
+        ship.positions.forEach(pos => {
+          const t = document.querySelector(`#playerGrid .tile[data-row="${pos.row}"][data-column="${pos.column}"]`);
+          if (t) t.classList.add(selectedShipType);
+        });
+
+        disableShipInDropdown(selectedShipType);
+        if (statusMessageElem) statusMessageElem.textContent = `${shipTypes[selectedShipType].name} placed!`;
+      } else {
+        if (statusMessageElem) statusMessageElem.textContent = 'Cannot place — out of bounds or overlap.';
+      }
+    });
+  });
+}
+
 function disableShipInDropdown(shipType) {
   const select = document.getElementById('shipSelect');
   if (!select) return;
-
   for (const option of select.options) {
     if (option.value === shipType) {
       option.disabled = true;
@@ -182,175 +289,209 @@ function disableShipInDropdown(shipType) {
   }
 }
 
-function resetPlayerShips() {
-  const tiles = document.querySelectorAll('#playerGrid .tile');
-  tiles.forEach(tile => {
-    tile.className = 'tile';
-  });
-
-  playerShips = [];
-
-  const select = document.getElementById('shipSelect');
-  if (select) {
-    for (const option of select.options) {
-      const type = option.value;
-      option.disabled = false;
-      option.textContent = `${shipTypes[type].name} (${shipTypes[type].length} tiles)`;
-    }
-  }
-
-  if (statusMessageElem) {
-    statusMessageElem.textContent = 'Select a ship and orientation, then click on your board to place it.';
-  }
-}
-
-function setupPlayerBoardEvents(playerTiles) {
-  playerTiles.forEach(tile => {
+function setupEnemyBoardEvents() {
+  document.querySelectorAll('#enemyGrid .tile').forEach(tile => {
     tile.addEventListener('click', () => {
-      const row = parseInt(tile.dataset.row);
-      const col = parseInt(tile.dataset.column);
-
-      if (isShipAlreadyPlaced(selectedShipType, playerShips)) {
-        statusMessageElem.textContent = `${shipTypes[selectedShipType].name} is already placed!`;
-        return;
-      }
-
-      const isHorizontal = selectedOrientation === 'horizontal';
-
-      if (canPlaceShip(row, col, selectedShipType, isHorizontal, playerShips)) {
-        const newShip = createShip(row, col, selectedShipType, isHorizontal);
-        playerShips.push(newShip);
-
-        newShip.positions.forEach(pos => {
-          const selector = `#playerGrid .tile[data-row="${pos.row}"][data-column="${pos.column}"]`;
-          const tileElem = document.querySelector(selector);
-          if (tileElem) tileElem.classList.add(selectedShipType);
-        });
-
-        disableShipInDropdown(selectedShipType);
-        statusMessageElem.textContent = `${shipTypes[selectedShipType].name} placed successfully!`;
-      } else {
-        statusMessageElem.textContent = 'Cannot place here – out of bounds or overlaps with another ship.';
-      }
-    });
-  });
-}
-
-function setupEnemyBoardEvents(enemyTiles) {
-  enemyTiles.forEach(tile => {
-    tile.addEventListener('click', () => {
-      if (!areAllShipsPlaced(playerShips)) {
-        gameMessageElem.textContent = 'You must place all your ships before firing!';
-        statusMessageElem.textContent = 'Deploy your fleet first.';
-        document.querySelector('.deployment-section')?.classList.add('highlight-warning');
-        setTimeout(() => {
-          document.querySelector('.deployment-section')?.classList.remove('highlight-warning');
-        }, 2000);
+      if (!isMyTurn && !isSinglePlayer) {
+        if (gameMessageElem) gameMessageElem.textContent = 'Not your turn yet.';
         return;
       }
 
       const row = parseInt(tile.dataset.row);
       const col = parseInt(tile.dataset.column);
       const key = `${row}-${col}`;
-
       if (shotsFired.has(key)) return;
       shotsFired.add(key);
 
-      const selector = `#enemyGrid .tile[data-row="${row}"][data-column="${col}"]`;
-      const tileElem = document.querySelector(selector);
-      if (!tileElem) return;
-
-      let isHit = false;
-
-      for (const ship of playerShips) {
-        if (ship.positions.some(pos => pos.row === row && pos.column === col)) {
-          isHit = true;
-          tileElem.classList.add('hit');
-          gameMessageElem.textContent = `Yasss !! You hit enemy ship ${shipTypes[ship.type].name} at ${rowLetters[row]}${col + 1}!`;
-          break;
-        }
-      }
-
-      if (!isHit) {
-        tileElem.classList.add('miss');
-        gameMessageElem.textContent = 'Miss';
-      }
+      const coord = posToCoord(row, col);
+      shoot(coord);
+      if (gameMessageElem) gameMessageElem.textContent = `Fired at ${coord}...`;
     });
   });
 }
 
-// ───────────────────────────────────────────────
-// Listen for successful authentication
-window.addEventListener('auth-success', (event) => {
-  const username = event.detail;
-  currentUsername = username;
-
-  loadView('lobby').then(() => {
-    const currentUserEl = document.getElementById('current-user');
-    if (currentUserEl) {
-      currentUserEl.textContent = username;
-      console.log('Welcome message updated:', username);
-    } else {
-      console.error('current-user element not found after loading lobby view');
+function fireRandomShot() {
+  if (shotsFired.size >= gridSize * gridSize) {
+    if (gameMessageElem) gameMessageElem.textContent = 'No valid targets left!';
+    return;
+  }
+  let attempts = 0;
+  while (attempts < 300) {
+    const r = Math.floor(Math.random() * gridSize);
+    const c = Math.floor(Math.random() * gridSize);
+    const key = `${r}-${c}`;
+    if (!shotsFired.has(key)) {
+      const tile = document.querySelector(`#enemyGrid .tile[data-row="${r}"][data-column="${c}"]`);
+      if (tile) tile.click();
+      return;
     }
+    attempts++;
+  }
+  if (gameMessageElem) gameMessageElem.textContent = 'Could not find valid target';
+}
 
-    listPlayers(); // auto-refresh
-  }).catch(err => {
-    console.error('Failed to load lobby view:', err);
-  });
+// ───────────────────────────────────────────────
+// Event listeners from server
+
+window.addEventListener('auth-success', event => {
+  currentUsername = event.detail;
+  loadView('lobby');
+
+  const userDisplay = document.getElementById('current-user');
+  if (userDisplay) userDisplay.textContent = currentUsername;
+
+  // Wait until lobby DOM is fully painted + attached
+  setTimeout(() => {
+    console.log('[Lobby] Automatically refreshing player list');
+    listPlayers();
+  }, 300);   // ← was 400, 300 is usually fine
 });
 
-window.addEventListener('player-list-updated', (event) => {
+window.addEventListener('player-list-updated', event => {
   const players = event.detail || [];
+  console.log('[PLAYER LIST RECEIVED]', players);
 
-  const listEl = document.getElementById('player-list');
-  if (!listEl) {
-    console.warn('player-list element not found');
+  const listContainer = document.getElementById('player-list');
+  if (!listContainer) {
+    console.error('Cannot find #player-list element!');
     return;
   }
 
-  listEl.innerHTML = ''; // clear old list
+  listContainer.innerHTML = '';
 
-  if (players.length === 0) {
-    listEl.innerHTML = '<li>No other players online right now</li>';
+  // Filter out ourselves and any invalid entries
+  const otherPlayers = players.filter(p => p?.username && p.username !== currentUsername);
+
+  if (otherPlayers.length === 0) {
+    listContainer.innerHTML = '<li style="color:#ff9999;">No other players online right now </li>';
+    
+    // Removed the problematic line that caused the syntax error:
+    // document.querySelector('#online-count')?.textContent = '1 player online'; // you
+    
+    // If you still have an #online-count element and want to show something:
+    // document.querySelector('#online-count')?.textContent = '1 player online (only you)';
+    // ↑ but commented out for now — uncomment only if you have that element
+    
     return;
   }
 
-  players.forEach(player => {
-    if (player.username === currentUsername) return; // skip yourself
+  // Optional: update online count if you have an element with id="online-count"
+  // const countEl = document.querySelector('#online-count');
+  // if (countEl) {
+  //   countEl.textContent = `${players.length} players online`;
+  // }
 
-    const li = document.createElement('li');
-    li.textContent = player.username;
+  otherPlayers.forEach(p => {
+    const item = document.createElement('li');
+    item.textContent = p.username;
+    item.style.cursor = 'pointer';
+    item.style.padding = '0.8rem 1rem';
+    item.style.borderBottom = '1px solid #ffb3d9';
+    item.style.transition = 'background 0.2s';
 
-    // Click to send invite
-    li.style.cursor = 'pointer';
-    li.style.padding = '0.8rem';
-    li.style.borderBottom = '1px solid #ffb3d9';
+    item.addEventListener('mouseenter', () => {
+      item.style.background = 'rgba(255, 179, 217, 0.15)';
+    });
+    item.addEventListener('mouseleave', () => {
+      item.style.background = '';
+    });
 
-    li.addEventListener('click', () => {
-      if (confirm(`Send invite to ${player.username}?`)) {
-        sendInvite(player.username);
-        updateStatus(`Invite sent to ${player.username}`);
+    item.addEventListener('click', () => {
+      if (confirm(`Send invite to ${p.username}?`)) {
+        sendInvite(p.username);
+        updateStatus(`Invite sent to ${p.username}...`);
       }
     });
 
-    listEl.appendChild(li);
+    listContainer.appendChild(item);
   });
 });
+window.addEventListener('invite-received', event => {
+  const { from, inviteId } = event.detail;
+  const box = document.getElementById('invite-notification');
+  if (box) {
+    document.getElementById('invite-from').textContent = from;
+    box.style.display = 'block';
+    currentInviteId = inviteId;
+  }
+});
 
-// ───────────────────────────────────────────────
-// Start the application
+
+window.addEventListener('game-start', e => {
+  const msg = e.detail;
+  loadView('game');
+  isMyTurn = false;                
+  opponentUsername = msg.opponent || 'Opponent';
+
+  // ... title update ...
+
+  updateStatus("Game started — place your ships!");
+  if (gameMessageElem) {
+    gameMessageElem.textContent = "Place all your ships and click Ready";
+  }
+
+  // Make sure enemy board looks non-interactive
+  d//ocument.querySelector('#enemyGrid')?.classList.add('disabled', 'waiting');
+});
+
+window.addEventListener('shot-result', e => {
+  const msg = e.detail;
+  const { row, column } = coordToPos(msg.coordinate);
+  const tile = document.querySelector(`#enemyGrid .tile[data-row="${row}"][data-column="${column}"]`);
+  if (tile) tile.classList.add(msg.hit ? 'hit' : 'miss');
+
+  if (gameMessageElem) {
+    gameMessageElem.textContent = `${msg.coordinate}: ${msg.hit ? 'HIT' : 'MISS'}${msg.sunk ? ` — ${msg.sunk} sunk!` : ''}`;
+  }
+  if (msg.hit) hitSound.play(); else missSound.play();
+});
+
+window.addEventListener('shot-fired', e => {
+  const msg = e.detail;
+  const { row, column } = coordToPos(msg.coordinate);
+  const tile = document.querySelector(`#playerGrid .tile[data-row="${row}"][data-column="${column}"]`);
+  if (tile) {
+    tile.classList.add('incoming');
+    setTimeout(() => tile.classList.remove('incoming'), 1500);
+  }
+  updateStatus(`Opponent fired at ${msg.coordinate}`);
+});
+
+window.addEventListener('turn-change', e => {
+  const msg = e.detail;
+  isMyTurn = (msg.currentTurn === currentUsername);
+  if (gameMessageElem) {
+    gameMessageElem.textContent = isMyTurn ? 'Your turn — select target' : `Waiting for ${opponentUsername}`;
+  }
+});
+
+window.addEventListener('ship-sunk', e => {
+  const msg = e.detail;
+  if (gameMessageElem) gameMessageElem.textContent += ` | ${msg.shipType} sunk!`;
+});
+
+window.addEventListener('game-over', e => {
+  const msg = e.detail;
+  if (gameMessageElem) gameMessageElem.textContent = `GAME OVER — Winner: ${msg.winner} (${msg.reason})`;
+  document.querySelectorAll('.board').forEach(b => b.style.pointerEvents = 'none');
+});
+
+window.addEventListener('opponent-disconnected', e => {
+  updateStatus(`Opponent disconnected — waiting ${e.detail.timeout / 1000}s for reconnect...`);
+});
+
+window.addEventListener('opponent-reconnected', () => {
+  updateStatus('Opponent reconnected — game continues');
+});
+
+
+// Start the app
 connect(updateStatus)
   .then(() => {
+    console.log('[DEBUG] Connection established, loading auth view');
     loadView('auth');
   })
   .catch(err => {
-    console.error('WebSocket connection failed:', err);
-    document.getElementById('app').innerHTML = `
-      <p style="color: red; text-align: center; padding: 3rem;">
-        Cannot connect to the game server.<br>
-        <small>${err.message}</small><br><br>
-        <button onclick="location.reload()">Try again</button>
-      </p>
-    `;
+    console.error('[ERROR] Connection failed:', err);
+    document.getElementById('app').innerHTML = `<p style="color:red;padding:3rem;">Cannot connect to server<br>${err.message}</p>`;
   });

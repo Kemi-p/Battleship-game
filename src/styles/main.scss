@@ -290,3 +290,43 @@ select {
 }
 
 .small { font-size: 0.9rem; padding: 0.6rem 1.2rem; }
+
+.board-wrapper.active-turn {
+  border: 3px solid $primary;
+  box-shadow: 0 0 15px rgba($primary, 0.5);
+}
+
+.tile.incoming {
+  animation: flash 1.5s;
+}
+
+@keyframes flash {
+  0%, 100% { background: $tile-base; }
+  50% { background: #ffeb3b; }
+}
+
+
+/*#enemyGrid.disabled {
+  pointer-events: none;
+  opacity: 0.6;
+  background: repeating-linear-gradient(
+    45deg,
+    #333 0,
+    #333 10px,
+    #444 10px,
+    #444 20px
+  );
+}
+
+#enemyGrid.waiting::after {
+  content: "Waiting for deployment...";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  color: #ff9999;
+  background: rgba(0,0,0,0.4);
+  pointer-events: none;
+}*/

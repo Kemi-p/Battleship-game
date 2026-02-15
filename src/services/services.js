@@ -33,7 +33,7 @@ export function connect(onStatusUpdate) {
     ws.onmessage = (event) => {
       try {
         const msg = JSON.parse(event.data);
-        console.log("← Server:", msg);
+        console.log(" Server:", msg);
 
         handleServerMessage(msg, onStatusUpdate);
       } catch (err) {
@@ -57,7 +57,7 @@ export function connect(onStatusUpdate) {
   });
 }
 
-// Handle incoming messages from server (add more cases as needed)
+// Handle incoming messages from server 
 function handleServerMessage(msg, onStatusUpdate) {
   switch (msg.type) {
     case 'auth_success':
@@ -73,40 +73,94 @@ function handleServerMessage(msg, onStatusUpdate) {
       console.warn('Server error:', msg);
       break;
 
-    case 'player_list':
-  console.log('Available players:', msg.players);
+case 'player_list':
+  console.log('[DEBUG] Server sent player_list:', msg.players);
   onStatusUpdate?.(`Found ${msg.players.length} players online`);
-
-  // Dispatch event so main.js can update UI
   window.dispatchEvent(new CustomEvent('player-list-updated', { detail: msg.players }));
   break;
 
-    case "invite_received":
-      console.log(`Invite from ${msg.from}! Invite ID: ${msg.inviteId}`);
-      onStatusUpdate?.(`Invite received from ${msg.from}`);
-      break;
 
-    case "invite_accepted":
-      currentGameId = msg.gameId;
-      onStatusUpdate?.(`Game started! ID: ${msg.gameId}`);
-      break;
+   case 'invite_received':
+  console.log(`Invite from ${msg.from}! Invite ID: ${msg.inviteId}`);
+  onStatusUpdate?.(`Invite received from ${msg.from}`);
 
-    case "game_start":
-      onStatusUpdate?.(`Game started! Your turn: ${msg.yourTurn}`);
-      break;
+  // Dispatch event for UI
+  window.dispatchEvent(new CustomEvent('invite-received', {
+    detail: { from: msg.from, inviteId: msg.inviteId }
+  }));
+  break;
 
-    case "shot_result":
-      console.log("Shot result:", msg);
-      // Update your enemy board here
-      onStatusUpdate?.(
-        `Shot at ${msg.coordinate}: ${msg.hit ? "HIT" : "MISS"}`,
-      );
-      break;
+    case 'invite_accepted':
+  window.dispatchEvent(new CustomEvent('game-start', { 
+  detail: { opponent: msg.opponent, yourTurn: true } 
+}));
 
-    case "game_over":
-      onStatusUpdate?.(`Game over! Winner: ${msg.winner} (${msg.reason})`);
-      break;
+  break;
 
+    case 'game_start':
+  console.log('Game start:', msg);
+  onStatusUpdate?.(`Game started! Your turn: ${msg.yourTurn}`);
+  window.dispatchEvent(new CustomEvent('game-start', { detail: msg }));
+  break;
+
+case 'shot_result':
+  window.dispatchEvent(new CustomEvent('shot-result', { detail: msg }));
+  break;
+
+case 'shot_fired':
+  window.dispatchEvent(new CustomEvent('shot-fired', { detail: msg }));
+  break;
+
+case 'turn_change':
+  window.dispatchEvent(new CustomEvent('turn-change', { detail: msg }));
+  break;
+
+case 'ship_sunk':
+  window.dispatchEvent(new CustomEvent('ship-sunk', { detail: msg }));
+  break;
+
+case 'game_over':
+  window.dispatchEvent(new CustomEvent('game-over', { detail: msg }));
+  break;
+
+case 'opponent_disconnected':
+  window.dispatchEvent(new CustomEvent('opponent-disconnected', { detail: msg }));
+  break;
+
+case 'opponent_reconnected':
+  window.dispatchEvent(new CustomEvent('opponent-reconnected', { detail: msg }));
+  break;
+
+case 'ships_accepted':
+  updateStatus('Ships placed successfully — waiting for opponent...');
+  // Optional: disable placement board too
+  //document.querySelector('#playerGrid')?.classList.add('locked');
+  //document.getElementById('ready-btn')?.remove(); // or hide it
+  break;
+
+// You need server to tell you when opponent is ready and game really begins
+// If server doesn't send anything here, you might want to handle it in 'game_start' instead
+
+case 'waiting_for_opponent':
+  updateStatus('Waiting for opponent to place ships...');
+  break;
+
+case 'ships_rejected':
+  updateStatus('Ship placement rejected: ' + (msg.errors?.join(', ') || 'Invalid placement'));
+  break;
+
+case 'kicked':
+  updateStatus('You were logged out from another session');
+  disconnect();
+  loadView('auth');
+  break;
+
+case 'error':
+case 'game_error':
+case 'invite_error':
+  updateStatus(msg.message || 'Error occurred');
+  break;
+   
    default:
       console.log('Unhandled message type:', msg.type, msg);
   }
@@ -123,8 +177,12 @@ export function authenticate(username, password, isRegister = false) {
   send({ type, username, password });
 }
 
-// List online players
 export function listPlayers() {
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    console.warn("Cannot list players — no connection");
+    return;
+  }
+  console.log("[→] Asking server for player list");
   send({ type: "list_players" });
 }
 
@@ -142,7 +200,7 @@ export function acceptInvite(inviteId) {
 export function placeShips(shipsArray) {
   send({
     type: "place_ships",
-    ships: shipsArray, // e.g. [{ type: "carrier", start: "A1", orientation: "horizontal" }, ...]
+    ships: shipsArray, 
   });
 }
 
@@ -150,6 +208,21 @@ export function placeShips(shipsArray) {
 export function shoot(coordinate) {
   send({ type: "shoot", coordinate });
 }
+
+
+export function createShip(startRow, startCol, shipType, isHorizontal) {
+  const length = shipTypes[shipType].length;
+  const positions = [];
+
+  for (let i = 0; i < length; i++) {
+    const row = isHorizontal ? startRow : startRow + i;
+    const col = isHorizontal ? startCol + i : startCol;
+    positions.push({ row, column: col, hit: false });   // ← added hit
+  }
+
+  return { type: shipType, positions };
+}
+
 
 // Generic send helper
 function send(message) {
