@@ -1,7 +1,6 @@
-@use 'sass:color';
-@import 'variables';
-@import 'mixins';
-
+@use "sass:color";
+@import "variables";
+@import "mixins";
 
 * {
   box-sizing: border-box;
@@ -101,12 +100,12 @@ select {
   @include button($primary-light, $accent);
 }
 
-.boards-container {
-  display: flex;
-  justify-content: center;
-  gap: 50px;
-  flex-wrap: wrap;
-}
+// .boards-container {
+//   display: flex;
+//   justify-content: center;
+//   gap: 50px;
+//   flex-wrap: wrap;
+// }
 
 .board-wrapper h2 {
   color: $primary;
@@ -121,10 +120,10 @@ select {
   border: $board-border-width solid $border;
   border-radius: $border-radius;
   padding: $board-padding;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
   position: relative;
   z-index: 1;
-  width: fit-content;                    
+  width: fit-content;
   margin: 0 auto;
 }
 
@@ -135,8 +134,12 @@ select {
 }
 
 .top-numbers span {
-  width: $tile-size;
+  width: calc($tile-size + $grid-gap);
   @include label-text;
+}
+
+.top-numbers span:last-child {
+  width: $tile-size;
 }
 
 .grid-with-side-labels {
@@ -144,33 +147,38 @@ select {
 }
 
 .side-letters span {
-  height: $tile-size;
+  height: calc($tile-size + $grid-gap);
   width: $tile-size;
   display: flex;
   align-items: center;
   justify-content: center;
   @include label-text;
 }
+.side-letters span:last-child {
+  height: $tile-size;
+}
 
 .board {
-  width: 100%;                      // full width on small screens - quick fix for mobile layout
-  max-width: ($tile-size + $grid-gap) * 12 + ($board-border-width * 2) + ($board-padding * 2);
+  width: 400px; // full width on small screens - quick fix for mobile layout
+  //max-width: ($tile-size + $grid-gap) * 12 + ($board-border-width * 2) + ($board-padding * 2);
   min-width: 320px;
-  background-color: mix($tile-base, white, 70%);
+  background-color: mix($tile-base, rgb(154, 59, 59), 70%);
   border: $board-border-width solid $border;
   border-radius: $border-radius;
   padding: $board-padding;
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
+  grid-template-columns: repeat(12, $tile-size);
+  grid-template-rows: repeat(12, $tile-size);
   gap: $grid-gap;
   margin: 0 auto;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.12);
-  box-sizing: border-box;
-  position: relative; z-index: 1;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+  box-sizing: content-box;
+  position: relative;
+  z-index: 1;
 }
 
 .board .tile {
-  box-sizing: border-box;           // reinforce
+  box-sizing: border-box; // reinforce
   width: 100%;
   height: 100%;
 }
@@ -206,7 +214,7 @@ select {
   background-color: $miss-bg;
 
   &::after {
-    content: "•";  // changed back to bullet (you had "*" earlier)
+    content: "•"; // changed back to bullet (you had "*" earlier)
     color: $primary-light;
     font-size: 24px;
     position: absolute;
@@ -228,26 +236,26 @@ select {
 }
 
 .boards-container {
-  flex-direction: column;           
+  flex-direction: column;
   gap: 2rem;
 }
 
-
-@media (min-width: $breakpoint-md) {   // ~768px
+@media (min-width: $breakpoint-md) {
+  // ~768px
   .boards-container {
     flex-direction: row;
     justify-content: center;
   }
 
   .board {
-    width: auto;  
+    width: auto;
   }
 }
 
 .modal {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.5);
+  background: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -260,7 +268,7 @@ select {
   border-radius: 12px;
   max-width: 400px;
   width: 90%;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
   text-align: center;
 }
 
@@ -289,7 +297,10 @@ select {
   }
 }
 
-.small { font-size: 0.9rem; padding: 0.6rem 1.2rem; }
+.small {
+  font-size: 0.9rem;
+  padding: 0.6rem 1.2rem;
+}
 
 .board-wrapper.active-turn {
   border: 3px solid $primary;
@@ -301,10 +312,14 @@ select {
 }
 
 @keyframes flash {
-  0%, 100% { background: $tile-base; }
-  50% { background: #ffeb3b; }
+  0%,
+  100% {
+    background: $tile-base;
+  }
+  50% {
+    background: #ffeb3b;
+  }
 }
-
 
 /*#enemyGrid.disabled {
   pointer-events: none;

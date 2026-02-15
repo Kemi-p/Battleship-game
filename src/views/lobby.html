@@ -3,7 +3,7 @@
   <p id="lobby-status">Looking for opponents...</p>
 
   <!-- Game starting status -->
-  <p id="game-status" style="font-weight: bold; color: #4caf50; margin: 1rem 0;">
+  <p id="game-status" style="font-weight: bold; color: #4caf50; margin: 1rem 0">
     <!-- This will show "Game starting!" when invite accepted -->
   </p>
 
@@ -14,16 +14,22 @@
   </section>
 
   <!-- Incoming invite -->
-  <div id="invite-notification" class="invite-box" style="display:none;">
+  <div id="invite-notification" class="invite-box" style="display: none">
     <p><strong id="invite-from">Someone</strong> invited you to a match!</p>
     <div class="controls-container">
       <button id="accept-invite-btn" class="action-btn">Accept</button>
-      <button id="decline-invite-btn" class="action-btn secondary">Decline</button>
+      <button id="decline-invite-btn" class="action-btn secondary">
+        Decline
+      </button>
     </div>
   </div>
 
   <!-- Debug button - only visible in lobby for testing -->
-  <button id="debug-start-game" class="action-btn" style="margin-top: 1.5rem; background: #4caf50;">
+  <button
+    id="debug-start-game"
+    class="action-btn"
+    style="margin-top: 1.5rem; background: #4caf50"
+  >
     Debug: Force Load Game Boards
   </button>
 

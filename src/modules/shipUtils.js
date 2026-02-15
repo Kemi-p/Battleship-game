@@ -2,10 +2,22 @@
 
 export const gridSize = 12;
 
-export const rowLetters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
+export const rowLetters = [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "F",
+  "G",
+  "H",
+  "I",
+  "J",
+  "K",
+  "L",
+];
 
-
-export const columnLetters= rowLetters; 
+export const columnLetters = rowLetters;
 
 export const rowNumbers = [];
 
@@ -15,13 +27,12 @@ for (let i = 0; i < gridSize; i++) {
 }
 
 export const shipTypes = {
-  carrier:    { length: 5, name: 'Carrier'    },
-  battleship: { length: 4, name: 'Battleship' },
-  cruiser:    { length: 3, name: 'Cruiser'    },
-  submarine:  { length: 3, name: 'Submarine'  },
-  destroyer:  { length: 2, name: 'Destroyer'  }
+  carrier: { length: 5, name: "Carrier" },
+  battleship: { length: 4, name: "Battleship" },
+  cruiser: { length: 3, name: "Cruiser" },
+  submarine: { length: 3, name: "Submarine" },
+  destroyer: { length: 2, name: "Destroyer" },
 };
-
 
 export function isShipAlreadyPlaced(shipType, playerShips) {
   for (let i = 0; i < playerShips.length; i++) {
@@ -45,7 +56,13 @@ export function isShipAlreadyPlaced(shipType, playerShips) {
  * @param {Array} playerShips - current placed ships to check for overlap
  * @returns {boolean}
  */
-export function canPlaceShip(startRow, startCol, shipType, isHorizontal, playerShips) {
+export function canPlaceShip(
+  startRow,
+  startCol,
+  shipType,
+  isHorizontal,
+  playerShips,
+) {
   const length = shipTypes[shipType].length;
 
   // Out of bounds check
@@ -70,7 +87,6 @@ export function canPlaceShip(startRow, startCol, shipType, isHorizontal, playerS
   return true;
 }
 
-
 export function createShip(startRow, startCol, shipType, isHorizontal) {
   const length = shipTypes[shipType].length;
   const positions = [];
@@ -83,15 +99,14 @@ export function createShip(startRow, startCol, shipType, isHorizontal) {
 
   return {
     type: shipType,
-    positions
+    positions,
   };
 }
-
 
 export function generateRandomEnemyShips() {
   const enemyShips = [];
 
-  Object.keys(shipTypes).forEach(type => {
+  Object.keys(shipTypes).forEach((type) => {
     const length = shipTypes[type].length;
     let placed = false;
 
@@ -112,8 +127,8 @@ export function generateRandomEnemyShips() {
           break;
         }
 
-        const overlap = enemyShips.some(ship =>
-          ship.positions.some(pos => pos.row === row && pos.column === col)
+        const overlap = enemyShips.some((ship) =>
+          ship.positions.some((pos) => pos.row === row && pos.column === col),
         );
 
         if (overlap) {
@@ -134,13 +149,12 @@ export function generateRandomEnemyShips() {
   return enemyShips;
 }
 
-
 export function areAllShipsPlaced(playerShips) {
   // Check if we have exactly one ship of each type
-  const placedTypes = new Set(playerShips.map(ship => ship.type));
+  const placedTypes = new Set(playerShips.map((ship) => ship.type));
   const requiredTypes = Object.keys(shipTypes); // ['carrier', 'battleship', ...]
 
-  return requiredTypes.every(type => placedTypes.has(type));
+  return requiredTypes.every((type) => placedTypes.has(type));
 }
 
 // Convert internal {row, col} to server "A1" format
