@@ -17,16 +17,17 @@ let selectedOrientation = "horizontal";
 let playerShips = [];
 let shotsFired = new Set();
 let isMyTurn = false;
+let shipsSubmitted = false;
 let statusMessageElem = null;
 let gameMessageElem = null;
 
 
 function initializeGame() {
-  console.log("🎮 Initializing game...");
+  console.log("Initializing game...");
   
   // Wait for custom elements to be defined before creating grids
   customElements.whenDefined('battle-board').then(() => {
-    console.log("✅ Battle board component ready");
+    console.log("Battle board component ready");
     
     // Give the DOM a moment to render
     setTimeout(() => {
@@ -40,7 +41,7 @@ function initializeGame() {
       setupEnemyBoardEvents();
     }, 100);
   }).catch(err => {
-    console.error("❌ Error waiting for battle-board:", err);
+    console.error("Error waiting for battle-board:", err);
   });
 
   // Setup UI controls (these are in regular DOM)
@@ -71,6 +72,11 @@ function initializeGame() {
     resetBtn.addEventListener("click", resetPlayerShips);
   }
 
+  const readyBtn = document.getElementById("ready-btn");
+  if (readyBtn) {
+    readyBtn.addEventListener("click", submitShips);
+  }
+
   const randomBtn = document.getElementById("fireRandomBtn");
   if (randomBtn) {
     randomBtn.addEventListener("click", fireRandomShot);
@@ -81,14 +87,21 @@ function initializeGame() {
 
   if (statusMessageElem) {
     statusMessageElem.textContent =
-      "Select ship type & orientation, click on your board to place.";
+      "Place all 5 ships, then click 'Ready — Submit Ships' to start the game.";
   }
   
-  console.log("✅ Game initialization complete");
+  console.log("Game initialization complete");
 }
 
 
 function resetPlayerShips() {
+  if (shipsSubmitted) {
+    if (statusMessageElem) {
+      statusMessageElem.textContent = "Ships already submitted! Cannot reset.";
+    }
+    return;
+  }
+
   console.log("Resetting player ships...");
   
   // Find player grid in shadow DOM
@@ -116,10 +129,68 @@ function resetPlayerShips() {
 
   if (statusMessageElem) {
     statusMessageElem.textContent =
-      "Select ship & orientation, click your board to place.";
+      "Ships reset! Place all 5 ships, then click 'Ready — Submit Ships'.";
   }
   
-  console.log("✅ Ships reset");
+  console.log("Ships reset");
+}
+
+function submitShips() {
+  console.log("Attempting to submit ships...");
+  
+  if (shipsSubmitted) {
+    if (statusMessageElem) {
+      statusMessageElem.textContent = "Ships already submitted!";
+    }
+    return;
+  }
+
+  // Check if all ships are placed
+  if (!areAllShipsPlaced(playerShips)) {
+    if (statusMessageElem) {
+      statusMessageElem.textContent = "Place all 5 ships before submitting!";
+    }
+    console.log("Not all ships placed. Current ships:", playerShips.length);
+    return;
+  }
+
+  // Convert ships to server format and send each one
+  console.log("Submitting ships:", playerShips);
+  
+  playerShips.forEach(ship => {
+    const startPos = ship.positions[0];
+    const coordinate = posToCoord(startPos.row, startPos.column);
+    const orientation = ship.positions.length > 1 && 
+                       ship.positions[1].column > ship.positions[0].column 
+                       ? "horizontal" 
+                       : "vertical";
+    
+    console.log(`Placing ${ship.type} at ${coordinate} ${orientation}`);
+    placeShip(ship.type, coordinate, orientation);
+  });
+
+  shipsSubmitted = true;
+  
+  if (statusMessageElem) {
+    statusMessageElem.textContent = "Ships submitted! Waiting for opponent...";
+  }
+
+  // Disable placement UI
+  const deploymentSection = document.querySelector('.deployment-section');
+  if (deploymentSection) {
+    const controls = deploymentSection.querySelectorAll('button, select');
+    controls.forEach(control => {
+      if (control.id !== 'ready-btn') {
+        control.disabled = true;
+      }
+    });
+  }
+
+  const readyBtn = document.getElementById("ready-btn");
+  if (readyBtn) {
+    readyBtn.disabled = true;
+    readyBtn.textContent = "Ships Submitted!";
+  }
 }
 
 function setupPlayerBoardEvents() {
@@ -136,6 +207,13 @@ function setupPlayerBoardEvents() {
       
       tiles.forEach((tile) => {
         tile.addEventListener("click", () => {
+          if (shipsSubmitted) {
+            if (statusMessageElem) {
+              statusMessageElem.textContent = "Ships already submitted! Cannot modify.";
+            }
+            return;
+          }
+
           const row = parseInt(tile.dataset.row);
           const col = parseInt(tile.dataset.column);
 
@@ -159,8 +237,17 @@ function setupPlayerBoardEvents() {
             });
 
             disableShipInDropdown(selectedShipType);
-            if (statusMessageElem)
-              statusMessageElem.textContent = `${shipTypes[selectedShipType].name} placed!`;
+            
+            // Check if all ships are placed
+            if (areAllShipsPlaced(playerShips)) {
+              if (statusMessageElem) {
+                statusMessageElem.textContent = "All ships placed! Click 'Ready — Submit Ships' to start.";
+              }
+            } else {
+              if (statusMessageElem) {
+                statusMessageElem.textContent = `${shipTypes[selectedShipType].name} placed! ${5 - playerShips.length} ships remaining.`;
+              }
+            }
           } else {
             if (statusMessageElem)
               statusMessageElem.textContent =
@@ -170,7 +257,7 @@ function setupPlayerBoardEvents() {
         tileCount++;
       });
       
-      console.log(`✅ Added event listeners to ${tileCount} player tiles`);
+      console.log(`Added event listeners to ${tileCount} player tiles`);
       break;
     }
   }
@@ -190,25 +277,43 @@ function setupEnemyBoardEvents() {
       
       tiles.forEach((tile) => {
         tile.addEventListener("click", () => {
+          if (!shipsSubmitted) {
+            if (gameMessageElem) {
+              gameMessageElem.textContent = "Submit your ships first!";
+            }
+            return;
+          }
+
           if (!isMyTurn) {
-            if (gameMessageElem) gameMessageElem.textContent = "Not your turn yet.";
+            if (gameMessageElem) {
+              gameMessageElem.textContent = "Not your turn yet.";
+            }
             return;
           }
 
           const row = parseInt(tile.dataset.row);
           const col = parseInt(tile.dataset.column);
           const key = `${row}-${col}`;
-          if (shotsFired.has(key)) return;
+          
+          if (shotsFired.has(key)) {
+            if (gameMessageElem) {
+              gameMessageElem.textContent = "Already fired at this location!";
+            }
+            return;
+          }
+          
           shotsFired.add(key);
 
           const coord = posToCoord(row, col);
           shoot(coord);
-          if (gameMessageElem) gameMessageElem.textContent = `Fired at ${coord}...`;
+          if (gameMessageElem) {
+            gameMessageElem.textContent = `Fired at ${coord}... waiting for result`;
+          }
         });
         tileCount++;
       });
       
-      console.log(`✅ Added event listeners to ${tileCount} enemy tiles`);
+      console.log(`Added event listeners to ${tileCount} enemy tiles`);
       break;
     }
   }
@@ -221,12 +326,26 @@ function disableShipInDropdown(shipType) {
   Array.from(select.options).forEach((opt) => {
     if (opt.value === shipType) {
       opt.disabled = true;
-      opt.textContent = `${shipTypes[shipType].name} ✓ Placed`;
+      opt.textContent = `${shipTypes[shipType].name} - Placed`;
     }
   });
 }
 
 function fireRandomShot() {
+  if (!shipsSubmitted) {
+    if (gameMessageElem) {
+      gameMessageElem.textContent = "Submit your ships first!";
+    }
+    return;
+  }
+
+  if (!isMyTurn) {
+    if (gameMessageElem) {
+      gameMessageElem.textContent = "Not your turn yet.";
+    }
+    return;
+  }
+
   if (shotsFired.size >= gridSize * gridSize) {
     if (gameMessageElem) gameMessageElem.textContent = "No valid targets left!";
     return;
@@ -264,9 +383,55 @@ function fireRandomShot() {
 function shoot(coordinate) {
   console.log("Shooting at:", coordinate);
   fireShot(coordinate);
+  isMyTurn = false; // Set to false immediately after firing
 }
 
 // Event listeners for server responses
+
+window.addEventListener("ship-placed", (e) => {
+  console.log("Ship placement confirmed:", e.detail);
+});
+
+window.addEventListener("all-ships-placed", (e) => {
+  console.log("All ships placed event received");
+  if (statusMessageElem) {
+    statusMessageElem.textContent = "All ships placed! Game starting soon...";
+  }
+});
+
+window.addEventListener("game-ready", (e) => {
+  console.log("Game ready! Both players have placed ships.");
+  if (statusMessageElem) {
+    statusMessageElem.textContent = "Game ready! Waiting for first turn...";
+  }
+});
+
+window.addEventListener("turn-change", (e) => {
+  const msg = e.detail;
+  console.log("Turn change:", msg);
+  
+  isMyTurn = msg.isYourTurn || msg.yourTurn || false;
+  
+  if (isMyTurn) {
+    if (gameMessageElem) {
+      gameMessageElem.textContent = "YOUR TURN! Click on enemy board to fire.";
+      gameMessageElem.style.color = "#2ecc71";
+      gameMessageElem.style.fontWeight = "bold";
+    }
+    if (statusMessageElem) {
+      statusMessageElem.textContent = "Your turn to attack!";
+    }
+  } else {
+    if (gameMessageElem) {
+      gameMessageElem.textContent = "Opponent's turn... waiting...";
+      gameMessageElem.style.color = "#e74c3c";
+    }
+    if (statusMessageElem) {
+      statusMessageElem.textContent = "Waiting for opponent...";
+    }
+  }
+});
+
 window.addEventListener("shot-result", (e) => {
   const msg = e.detail;
   const { row, column } = coordToPos(msg.coordinate);
@@ -289,7 +454,12 @@ window.addEventListener("shot-result", (e) => {
   }
 
   if (gameMessageElem) {
-    gameMessageElem.textContent = `${msg.coordinate}: ${msg.hit ? "HIT" : "MISS"}${msg.sunk ? ` — ${msg.sunk} sunk!` : ""}`;
+    let message = `${msg.coordinate}: ${msg.hit ? "HIT!" : "MISS"}`;
+    if (msg.sunk) {
+      message += ` — ${msg.sunk} SUNK!`;
+    }
+    gameMessageElem.textContent = message;
+    gameMessageElem.style.color = msg.hit ? "#2ecc71" : "#95a5a6";
   }
 });
 
@@ -309,19 +479,60 @@ window.addEventListener("shot-fired", (e) => {
       );
       if (tile) {
         tile.classList.add("incoming");
-        setTimeout(() => tile.classList.remove("incoming"), 1500);
+        setTimeout(() => {
+          tile.classList.remove("incoming");
+          // Add hit or miss based on whether there's a ship there
+          const hasShip = tile.classList.contains('carrier') ||
+                         tile.classList.contains('battleship') ||
+                         tile.classList.contains('cruiser') ||
+                         tile.classList.contains('submarine') ||
+                         tile.classList.contains('destroyer');
+          
+          if (hasShip) {
+            tile.classList.add("hit");
+          } else {
+            tile.classList.add("miss");
+          }
+        }, 1500);
       }
       break;
     }
   }
   
-  if (statusMessageElem) {
-    statusMessageElem.textContent = `Opponent fired at ${msg.coordinate}`;
+  if (gameMessageElem) {
+    gameMessageElem.textContent = `Opponent fired at ${msg.coordinate}!`;
+    gameMessageElem.style.color = "#e74c3c";
   }
+});
+
+window.addEventListener("game-over", (e) => {
+  const msg = e.detail;
+  console.log("Game over:", msg);
+  
+  const winner = msg.winner;
+  const youWon = msg.youWon || msg.won;
+  
+  if (gameMessageElem) {
+    if (youWon) {
+      gameMessageElem.textContent = "YOU WON! Congratulations!";
+      gameMessageElem.style.color = "#2ecc71";
+      gameMessageElem.style.fontSize = "24px";
+    } else {
+      gameMessageElem.textContent = "Game Over. You lost.";
+      gameMessageElem.style.color = "#e74c3c";
+      gameMessageElem.style.fontSize = "24px";
+    }
+  }
+  
+  if (statusMessageElem) {
+    statusMessageElem.textContent = `Game finished! Winner: ${winner}`;
+  }
+  
+  isMyTurn = false;
 });
 
 
 export function initGameController(gameData) {
-  console.log("🎮 Game controller initialized with data:", gameData);
+  console.log("Game controller initialized with data:", gameData);
   initializeGame();
 }

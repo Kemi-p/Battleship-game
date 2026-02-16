@@ -1,13 +1,10 @@
-/* ─────────────────────────────────────────────── */
 /* WebSocket State */
-/* ─────────────────────────────────────────────── */
 
 let socket = null;
 let isConnected = false;
 
-/* ─────────────────────────────────────────────── */
+
 /* Connection Management */
-/* ─────────────────────────────────────────────── */
 
 function connect() {
   if (isConnected) {
@@ -18,7 +15,7 @@ function connect() {
 
   socket.addEventListener("open", () => {
     isConnected = true;
-    console.log("✅ WebSocket connected");
+    console.log("WebSocket connected");
     window.dispatchEvent(new CustomEvent("socket-open"));
   });
 
@@ -28,12 +25,12 @@ function connect() {
 
   socket.addEventListener("close", () => {
     isConnected = false;
-    console.log("❌ WebSocket closed");
+    console.log("WebSocket closed");
     window.dispatchEvent(new CustomEvent("socket-closed"));
   });
 
   socket.addEventListener("error", (err) => {
-    console.error("❌ WebSocket error:", err);
+    console.error("WebSocket error:", err);
     window.dispatchEvent(new CustomEvent("socket-error"));
   });
 }
@@ -47,13 +44,12 @@ export function disconnect() {
   isConnected = false;
 }
 
-/* ─────────────────────────────────────────────── */
+
 /* Send Helper */
-/* ─────────────────────────────────────────────── */
 
 function send(data) {
   if (!socket || !isConnected) {
-    console.error("❌ Cannot send - not connected");
+    console.error("Cannot send - not connected");
     window.dispatchEvent(
       new CustomEvent("socket-error", {
         detail: "Not connected to server",
@@ -62,13 +58,12 @@ function send(data) {
     return;
   }
 
-  console.log("📤 Sending:", data);
+  console.log("Sending:", data);
   socket.send(JSON.stringify(data));
 }
 
-/* ─────────────────────────────────────────────── */
+
 /* Auth */
-/* ─────────────────────────────────────────────── */
 
 export function authenticate(username, password, isRegister) {
   connect();
@@ -93,9 +88,8 @@ export function authenticate(username, password, isRegister) {
   }
 }
 
-/* ─────────────────────────────────────────────── */
+
 /* Lobby Actions */
-/* ─────────────────────────────────────────────── */
 
 export function listPlayers() {
   send({ type: "list_players" });
@@ -122,39 +116,37 @@ export function declineInvite(inviteId) {
   });
 }
 
-/* ─────────────────────────────────────────────── */
-/* Game Actions */
-/* ─────────────────────────────────────────────── */
 
-export function placeShip(ship, start, orientation) {
+/* Game Actions */
+
+export function placeShip(shipType, coordinate, orientation) {
   send({
     type: "place_ship",
-    ship,
-    start,
-    orientation,
+    ship: shipType,
+    start: coordinate,
+    orientation: orientation,
   });
 }
 
 export function fireShot(coordinate) {
   send({
     type: "fire_shot",
-    coordinate,
+    coordinate: coordinate,
   });
 }
 
-/* ─────────────────────────────────────────────── */
+
 /* Server Message Router */
-/* ─────────────────────────────────────────────── */
 
 function handleServerMessage(rawData) {
-  console.log("📥 Raw message received:", rawData);
+  console.log("Raw message received:", rawData);
   
   let data;
 
   try {
     data = JSON.parse(rawData);
   } catch (err) {
-    console.error("❌ Failed to parse server message:", err);
+    console.error("Failed to parse server message:", err);
     window.dispatchEvent(
       new CustomEvent("server-error", {
         detail: "Invalid server response",
@@ -163,14 +155,14 @@ function handleServerMessage(rawData) {
     return;
   }
 
-  console.log("📥 Parsed message:", data);
+  console.log("Parsed message:", data);
 
   switch (data.type) {
-    /* ───────── Auth ───────── */
+    /* Auth */
 
     case "auth_success":
       const username = data.user?.username || data.username;
-      console.log("✅ Auth success for user:", username);
+      console.log("Auth success for user:", username);
       
       window.dispatchEvent(
         new CustomEvent("auth-success", {
@@ -180,7 +172,7 @@ function handleServerMessage(rawData) {
       break;
 
     case "auth_error":
-      console.log("❌ Auth error:", data.message);
+      console.log("Auth error:", data.message);
       window.dispatchEvent(
         new CustomEvent("auth-error", {
           detail: data.message,
@@ -189,14 +181,14 @@ function handleServerMessage(rawData) {
       break;
 
     case "kicked":
-      console.log("⚠️ Kicked from server");
+      console.log("Kicked from server");
       window.dispatchEvent(new CustomEvent("kicked"));
       break;
 
-    /* ───────── Lobby ───────── */
+    /* Lobby */
 
     case "player_list":
-      console.log("👥 Player list:", data.players);
+      console.log("Player list:", data.players);
       window.dispatchEvent(
         new CustomEvent("player-list-updated", {
           detail: data.players,
@@ -205,7 +197,7 @@ function handleServerMessage(rawData) {
       break;
 
     case "invite_received":
-      console.log("📨 Invite received from:", data.from, "ID:", data.inviteId);
+      console.log("Invite received from:", data.from, "ID:", data.inviteId);
       window.dispatchEvent(
         new CustomEvent("invite-received", {
           detail: {
@@ -217,7 +209,7 @@ function handleServerMessage(rawData) {
       break;
 
     case "invite_sent":
-      console.log("📤 Invite sent successfully");
+      console.log("Invite sent successfully");
       window.dispatchEvent(
         new CustomEvent("invite-sent", {
           detail: data,
@@ -225,11 +217,10 @@ function handleServerMessage(rawData) {
       );
       break;
 
-    // ✅ THIS IS YOUR GAME START EVENT!
     case "invite_accepted":
-      console.log("🎮 INVITE ACCEPTED - GAME STARTING!");
-      console.log("🎮 Game ID:", data.gameId);
-      console.log("🎮 Invite ID:", data.inviteId);
+      console.log("INVITE ACCEPTED - GAME STARTING!");
+      console.log("Game ID:", data.gameId);
+      console.log("Invite ID:", data.inviteId);
       
       // Dispatch game-start event
       window.dispatchEvent(
@@ -243,7 +234,7 @@ function handleServerMessage(rawData) {
       break;
 
     case "invite_declined":
-      console.log("❌ Invite declined:", data);
+      console.log("Invite declined:", data);
       window.dispatchEvent(
         new CustomEvent("invite-declined", {
           detail: data,
@@ -251,10 +242,10 @@ function handleServerMessage(rawData) {
       );
       break;
 
-    /* ───────── Game ───────── */
+    /* Game */
 
     case "game_start":
-      console.log("🎮 Game starting:", data);
+      console.log("Game starting:", data);
       window.dispatchEvent(
         new CustomEvent("game-start", {
           detail: data,
@@ -263,7 +254,7 @@ function handleServerMessage(rawData) {
       break;
 
     case "ship_placed":
-      console.log("🚢 Ship placed:", data);
+      console.log("Ship placed:", data);
       window.dispatchEvent(
         new CustomEvent("ship-placed", {
           detail: data,
@@ -271,8 +262,53 @@ function handleServerMessage(rawData) {
       );
       break;
 
+    case "all_ships_placed":
+      console.log("All ships placed:", data);
+      window.dispatchEvent(
+        new CustomEvent("all-ships-placed", {
+          detail: data,
+        })
+      );
+      break;
+
+    case "game_ready":
+      console.log("Game ready - both players placed ships:", data);
+      window.dispatchEvent(
+        new CustomEvent("game-ready", {
+          detail: data,
+        })
+      );
+      break;
+
+    case "your_turn":
+      console.log("Your turn!");
+      window.dispatchEvent(
+        new CustomEvent("turn-change", {
+          detail: { isYourTurn: true, yourTurn: true },
+        })
+      );
+      break;
+
+    case "opponent_turn":
+      console.log("Opponent's turn");
+      window.dispatchEvent(
+        new CustomEvent("turn-change", {
+          detail: { isYourTurn: false, yourTurn: false },
+        })
+      );
+      break;
+
+    case "turn_change":
+      console.log("Turn changed:", data);
+      window.dispatchEvent(
+        new CustomEvent("turn-change", {
+          detail: data,
+        })
+      );
+      break;
+
     case "shot_result":
-      console.log("💥 Shot result:", data);
+      console.log("Shot result:", data);
       window.dispatchEvent(
         new CustomEvent("shot-result", {
           detail: data,
@@ -281,7 +317,7 @@ function handleServerMessage(rawData) {
       break;
 
     case "shot_fired":
-      console.log("🎯 Opponent shot fired:", data);
+      console.log("Opponent shot fired:", data);
       window.dispatchEvent(
         new CustomEvent("shot-fired", {
           detail: data,
@@ -290,7 +326,7 @@ function handleServerMessage(rawData) {
       break;
 
     case "game_over":
-      console.log("🏁 Game over:", data);
+      console.log("Game over:", data);
       window.dispatchEvent(
         new CustomEvent("game-over", {
           detail: data,
@@ -298,21 +334,12 @@ function handleServerMessage(rawData) {
       );
       break;
 
-    case "turn_change":
-      console.log("🔄 Turn changed:", data);
-      window.dispatchEvent(
-        new CustomEvent("turn-change", {
-          detail: data,
-        })
-      );
-      break;
-
-    /* ───────── Generic Errors ───────── */
+    /* Generic Errors */
 
     case "error":
-      console.error("❌ Server error:", data.message);
-      console.error("❌ Error code:", data.code);
-      console.error("❌ Full error:", data);
+      console.error("Server error:", data.message);
+      console.error("Error code:", data.code);
+      console.error("Full error:", data);
       window.dispatchEvent(
         new CustomEvent("server-error", {
           detail: data.message,
@@ -321,7 +348,7 @@ function handleServerMessage(rawData) {
       break;
 
     default:
-      console.warn("⚠️ Unhandled message TYPE:", data.type);
-      console.warn("⚠️ Full message:", JSON.stringify(data, null, 2));
+      console.warn("Unhandled message TYPE:", data.type);
+      console.warn("Full message:", JSON.stringify(data, null, 2));
   }
 }

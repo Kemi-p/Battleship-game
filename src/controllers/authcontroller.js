@@ -3,10 +3,10 @@ import { loadView } from "./viewcontroller.js";
 import { updateStatus } from "../utils/status.js";
 import { initLobbyController } from "./lobbycontroller.js";
 
-let authListenerAttached = false; // ✅ Prevent duplicate listeners
+let authListenerAttached = false;
 
 export function initAuthController() {
-  console.log("🎯 Auth controller initialized");
+  console.log("Auth controller initialized");
   
   const loginBtn = document.getElementById("auth-login-btn");
   const regBtn = document.getElementById("auth-register-btn");
@@ -25,21 +25,21 @@ export function initAuthController() {
 }
 
 function setupAuthListener() {
-  console.log("🎯 Setting up auth-success listener");
+  console.log("Setting up auth-success listener");
   
   window.addEventListener("auth-success", (event) => {
-    console.log("🎯 Auth success event received!");
-    console.log("🎯 Event detail (username):", event.detail);
+    console.log("Auth success event received!");
+    console.log("Event detail (username):", event.detail);
     
     const username = event.detail;
     
     if (!username) {
-      console.error("❌ Auth success but no username in event.detail");
+      console.error("Auth success but no username in event.detail");
       updateStatus("Login succeeded but username missing");
       return;
     }
     
-    console.log("✅ Loading lobby for user:", username);
+    console.log("Loading lobby for user:", username);
     
     // Load view first
     loadView("lobby");
@@ -49,7 +49,7 @@ function setupAuthListener() {
   });
   
   window.addEventListener("auth-error", (event) => {
-    console.log("❌ Auth error event received:", event.detail);
+    console.log("Auth error event received:", event.detail);
     updateStatus(event.detail || "Authentication failed");
   });
 }
@@ -70,7 +70,7 @@ function handleLogin() {
     return;
   }
 
-  console.log("🔐 Attempting login for:", username);
+  console.log("Attempting login for:", username);
   updateStatus("Logging in...");
   authenticate(username, password, false);
 }
@@ -91,7 +91,7 @@ function handleRegister() {
     return;
   }
 
-  console.log("📝 Attempting register for:", username);
+  console.log("Attempting register for:", username);
   updateStatus("Registering...");
   authenticate(username, password, true);
 }

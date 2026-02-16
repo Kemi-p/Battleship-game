@@ -11,19 +11,17 @@ import { initGameController } from "./gamecontroller.js";
 let currentInviteId = null;
 let currentUsername = null;
 
-/* ─────────────────────────────────────────────── */
 /* INIT */
-/* ─────────────────────────────────────────────── */
 
 export function initLobbyController(username) {
-  console.log("🎯 Lobby controller init called with:", username);
+  console.log("Lobby controller init called with:", username);
   
   currentUsername = username;
   
-  console.log("🎯 Current username set to:", currentUsername);
+  console.log("Current username set to:", currentUsername);
   
   if (!currentUsername) {
-    console.error("❌ CRITICAL: No username available in lobby!");
+    console.error("CRITICAL: No username available in lobby!");
     updateStatus("ERROR: Username not set. Please try logging in again.");
     return;
   }
@@ -40,12 +38,10 @@ export function initLobbyController(username) {
   // Auto refresh player list on load
   listPlayers();
   
-  console.log("✅ Lobby initialized for user:", currentUsername);
+  console.log("Lobby initialized for user:", currentUsername);
 }
 
-/* ─────────────────────────────────────────────── */
 /* UI LISTENERS */
-/* ─────────────────────────────────────────────── */
 
 function attachLobbyUIListeners() {
   const refreshBtn = document.getElementById("refresh-players-btn");
@@ -72,16 +68,14 @@ function attachLobbyUIListeners() {
   const debugBtn = document.getElementById("debug-start-game");
   if (debugBtn) {
     debugBtn.addEventListener("click", () => {
-      console.log("🐛 Debug: Forcing game view load");
+      console.log("Debug: Forcing game view load");
       loadView("game");
       initGameController();
     });
   }
 }
 
-/* ─────────────────────────────────────────────── */
 /* UI HANDLERS */
-/* ─────────────────────────────────────────────── */
 
 function handleRefreshPlayers() {
   listPlayers();
@@ -100,7 +94,7 @@ function handleAcceptInvite() {
     return;
   }
 
-  console.log("✅ Accepting invite:", currentInviteId);
+  console.log("Accepting invite:", currentInviteId);
   acceptInvite(currentInviteId);
 
   const notif = document.getElementById("invite-notification");
@@ -122,12 +116,10 @@ function handleDeclineInvite() {
   currentInviteId = null;
 }
 
-/* ─────────────────────────────────────────────── */
 /* SERVER EVENT LISTENERS */
-/* ─────────────────────────────────────────────── */
 
 function attachServerListeners() {
-  console.log("🎯 Attaching server listeners in lobby");
+  console.log("Attaching server listeners in lobby");
   
   // Remove any existing listeners first to avoid duplicates
   window.removeEventListener("player-list-updated", handlePlayerListUpdated);
@@ -141,22 +133,20 @@ function attachServerListeners() {
   window.addEventListener("game-start", handleGameStart);
   window.addEventListener("invite-sent", handleInviteSent);
   
-  console.log("✅ Server listeners attached");
+  console.log("Server listeners attached");
 }
 
-/* ─────────────────────────────────────────────── */
 /* SERVER HANDLERS */
-/* ─────────────────────────────────────────────── */
 
 function handlePlayerListUpdated(event) {
   const players = event.detail || [];
   
-  console.log("👥 Player list received:", players);
-  console.log("🎯 Current username:", currentUsername);
+  console.log("Player list received:", players);
+  console.log("Current username:", currentUsername);
 
   const listContainer = document.getElementById("player-list");
   if (!listContainer) {
-    console.error("❌ Missing #player-list");
+    console.error("Missing #player-list");
     return;
   }
 
@@ -166,7 +156,7 @@ function handlePlayerListUpdated(event) {
     (p) => p.username && p.username !== currentUsername
   );
   
-  console.log("👥 Other players:", otherPlayers);
+  console.log("Other players:", otherPlayers);
 
   if (otherPlayers.length === 0) {
     const emptyItem = document.createElement("li");
@@ -199,13 +189,13 @@ function handlePlayerListUpdated(event) {
 function handleInviteReceived(event) {
   const { from, inviteId } = event.detail;
   
-  console.log("📨 Invite received from:", from, "ID:", inviteId);
+  console.log("Invite received from:", from, "ID:", inviteId);
 
   const box = document.getElementById("invite-notification");
   const fromText = document.getElementById("invite-from");
 
   if (!box || !fromText) {
-    console.error("❌ Missing invite notification elements");
+    console.error("Missing invite notification elements");
     return;
   }
 
@@ -217,13 +207,13 @@ function handleInviteReceived(event) {
 }
 
 function handleInviteSent(event) {
-  console.log("📤 Invite sent successfully:", event.detail);
+  console.log("Invite sent successfully:", event.detail);
   updateStatus("Invite sent! Waiting for response...");
 }
 
 function handleGameStart(event) {
-  console.log("🎮 GAME START EVENT RECEIVED!");
-  console.log("🎮 Game data:", event.detail);
+  console.log("GAME START EVENT RECEIVED!");
+  console.log("Game data:", event.detail);
   
   // Update status to show game is starting
   const gameStatus = document.getElementById("game-status");
@@ -236,7 +226,7 @@ function handleGameStart(event) {
   
   // Give a brief moment for user to see the message
   setTimeout(() => {
-    console.log("🎮 Transitioning to game view...");
+    console.log("Transitioning to game view...");
     loadView("game");
     
     // Pass game data to controller if needed
@@ -246,9 +236,7 @@ function handleGameStart(event) {
   }, 1000);
 }
 
-/* ─────────────────────────────────────────────── */
 /* STATUS HELPER */
-/* ─────────────────────────────────────────────── */
 
 function updateStatus(message) {
   const statusEl =
@@ -260,5 +248,5 @@ function updateStatus(message) {
     statusEl.textContent = message;
   }
   
-  console.log("📢 Status:", message);
+  console.log("Status:", message);
 }

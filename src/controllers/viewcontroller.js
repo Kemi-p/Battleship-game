@@ -17,6 +17,6 @@ export function loadView(viewName, ...args) { // ✅ Accept additional arguments
 
   // Move to the correct controller
   if (viewName === "auth") initAuthController();
-  if (viewName === "lobby") initLobbyController(...args); // ✅ Pass args to lobby
-  if (viewName === "game") initGameController(...args); // ✅ Pass args to game
+  if (viewName === "lobby") initLobbyController(...args); // Pass args to lobby
+  if (viewName === "game") initGameController(...args); // Pass args to game
 }

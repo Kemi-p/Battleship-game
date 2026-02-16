@@ -15,7 +15,7 @@ export function createGrid(containerId) {
         const shadowContainer = board.shadowRoot.getElementById(containerId);
         if (shadowContainer) {
           container = shadowContainer;
-          console.log(`✅ Found ${containerId} in shadow DOM`);
+          console.log(`Found ${containerId} in shadow DOM`);
           break;
         }
       }
@@ -23,7 +23,7 @@ export function createGrid(containerId) {
   }
   
   if (!container) {
-    console.error(`❌ Could not find container: ${containerId}`);
+    console.error(`Could not find container: ${containerId}`);
     return null;
   }
 
@@ -41,7 +41,7 @@ export function createGrid(containerId) {
     }
   }
   
-  console.log(`✅ Created ${tiles.length} tiles in ${containerId}`);
+  console.log(`Created ${tiles.length} tiles in ${containerId}`);
   return tiles;
 }
 
@@ -52,7 +52,7 @@ export function addBoardLabels() {
   const boards = document.querySelectorAll('battle-board');
   
   if (boards.length === 0) {
-    console.error("❌ No battle-board elements found!");
+    console.error("No battle-board elements found!");
     return;
   }
   
@@ -62,7 +62,7 @@ export function addBoardLabels() {
     const shadowRoot = board.shadowRoot;
     
     if (!shadowRoot) {
-      console.error(`❌ No shadow root for board ${index}`);
+      console.error(`No shadow root for board ${index}`);
       return;
     }
     
@@ -75,9 +75,9 @@ export function addBoardLabels() {
         span.textContent = letter;
         topNumbers.appendChild(span);
       });
-      console.log(`✅ Added column labels to board ${index}`);
+      console.log(`Added column labels to board ${index}`);
     } else {
-      console.error(`❌ No .top-numbers found in board ${index}`);
+      console.error(`No .top-numbers found in board ${index}`);
     }
     
     // Add row numbers (1, 2, 3, ...)
@@ -89,11 +89,11 @@ export function addBoardLabels() {
         span.textContent = number;
         sideLetters.appendChild(span);
       });
-      console.log(`✅ Added row labels to board ${index}`);
+      console.log(`Added row labels to board ${index}`);
     } else {
-      console.error(`❌ No .side-letters found in board ${index}`);
+      console.error(`No .side-letters found in board ${index}`);
     }
   });
   
-  console.log("✅ All labels added");
+  console.log("All labels added");
 }
